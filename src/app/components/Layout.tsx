@@ -54,6 +54,7 @@ import {
   ArrowLeftRight,
   Boxes,
   SlidersHorizontal,
+  Crown,
 } from 'lucide-react';
 import { NavCustomizeDialog, ALWAYS_VISIBLE_NAV } from './NavCustomizeDialog';
 
@@ -320,6 +321,8 @@ function LayoutShell({ children }: LayoutProps) {
     items.push(
       { path: '/notifications', icon: Bell, label: 'Alertas', badge: lowStockCount, group: 'sistema' },
       { path: '/users-roles', icon: Users, label: 'Usuarios y permisos', group: 'sistema' },
+      // Plan vigente y cambio de plan. canAccessPath la deja solo al propietario.
+      { path: '/subscription', icon: Crown, label: 'Suscripción', group: 'sistema' },
       { path: '/settings', icon: Settings, label: 'Configuración', group: 'sistema' },
     );
 
