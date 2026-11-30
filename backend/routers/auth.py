@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
@@ -18,15 +19,19 @@ from backend.core.rate_limit import (
     registrations_by_ip,
     too_many_attempts,
 )
-from backend.core.security import hash_password, issue_session, public_user, verify_password
+from backend.core.security import TERMS_VERSION, hash_new_password, issue_session, public_user, verify_password
 from backend.schemas import LoginPayload, RegisterPayload
 
 
 router = APIRouter()
 
 
-def make_auth_response(conn: sqlite3.Connection, user_row: sqlite3.Row) -> dict:
-    token = issue_session(conn, user_row["id"])
+def _now_utc() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def make_auth_response(conn: sqlite3.Connection, user_row: sqlite3.Row, persistent: bool = False) -> dict:
+    token = issue_session(conn, user_row["id"], persistent)
     return {"access_token": token, "token_type": "bearer", "user": public_user(user_row, conn)}
 
 
@@ -36,8 +41,10 @@ def register(payload: RegisterPayload, request: Request):
     wait = registrations_by_ip.acquire(ip)
     if wait:
         raise too_many_attempts(wait, "Se crearon demasiadas cuentas desde este equipo.")
+    if payload.acceptTerms is False:
+        raise HTTPException(422, "Para crear la cuenta debes aceptar los Términos y la Política de tratamiento de datos.")
     try:
-        password_hash = hash_password(payload.password)
+        password_hash = hash_new_password(payload.password)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     business_id = f"NEG-{uuid.uuid4().hex[:12].upper()}"
@@ -51,8 +58,9 @@ def register(payload: RegisterPayload, request: Request):
             raise HTTPException(409, "Ya existe una cuenta con ese correo.")
         conn.execute("INSERT INTO businesses (id,name,business_type,currency,tax_rate,settings_json,active) VALUES (?,?,?,?,?,'{}',1)",
                      (business_id, business_name, "retail", "COP", DEFAULT_TAX_RATE))
-        conn.execute("INSERT INTO auth_users (id,business_id,full_name,email,password_hash,role) VALUES (?,?,?,?,?,'owner')",
-                     (user_id, business_id, payload.name.strip(), payload.email, password_hash))
+        accepted = (_now_utc(), TERMS_VERSION) if payload.acceptTerms else (None, None)
+        conn.execute("INSERT INTO auth_users (id,business_id,full_name,email,password_hash,role,terms_accepted_at,terms_version) VALUES (?,?,?,?,?,'owner',?,?)",
+                     (user_id, business_id, payload.name.strip(), payload.email, password_hash, *accepted))
         user_row = conn.execute("SELECT * FROM auth_users WHERE id=?", (user_id,)).fetchone()
         response = make_auth_response(conn, user_row)
         conn.commit()
@@ -84,7 +92,7 @@ def login(payload: LoginPayload, request: Request):
                 raise HTTPException(403, "El negocio asignado a esta cuenta no existe.")
             if not business["active"] and row["role"] != "owner":
                 raise HTTPException(403, "El negocio está suspendido. Solo el propietario puede acceder al centro de revisión.")
-        return make_auth_response(conn, row)
+        return make_auth_response(conn, row, payload.remember)
 
 
 @router.get("/api/auth/me")
@@ -134,7 +142,7 @@ def change_own_password(payload: ChangePasswordPayload):
         if payload.newPassword == payload.currentPassword:
             raise HTTPException(422, "La nueva contraseña debe ser distinta de la actual.")
         try:
-            password_hash = hash_password(payload.newPassword)
+            password_hash = hash_new_password(payload.newPassword)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         conn.execute("UPDATE auth_users SET password_hash=? WHERE id=?", (password_hash, identity["id"]))
@@ -142,6 +150,23 @@ def change_own_password(payload: ChangePasswordPayload):
         if identity.get("business_id"):  # the platform SUPERADMIN has no business audit log
             audit(conn, "password_change", "user", identity["id"], {"closedSessions": closed})
     return {"ok": True, "closedSessions": closed}
+
+
+class AcceptTermsPayload(BaseModel):
+    version: str = Field(min_length=1, max_length=20)
+
+
+@router.post("/api/auth/me/accept-terms")
+def accept_terms(payload: AcceptTermsPayload):
+    """Cuentas creadas antes de los términos (o desde una app anterior): aceptan la versión vigente al entrar."""
+    if payload.version != TERMS_VERSION:
+        raise HTTPException(409, "Los términos cambiaron. Recarga la página para leer la versión vigente.")
+    identity = current_identity()
+    with connection() as conn:
+        conn.execute("UPDATE auth_users SET terms_accepted_at=?, terms_version=? WHERE id=?", (_now_utc(), TERMS_VERSION, identity["id"]))
+        if identity.get("business_id"):
+            audit(conn, "terms_accept", "user", identity["id"], {"version": TERMS_VERSION})
+        return public_user(conn.execute("SELECT * FROM auth_users WHERE id=?", (identity["id"],)).fetchone(), conn)
 
 
 @router.post("/api/auth/logout-all")

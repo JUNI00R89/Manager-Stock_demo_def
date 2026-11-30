@@ -259,6 +259,9 @@ class RegisterPayload(BaseModel):
     email: str = Field(min_length=5, max_length=160)
     password: str = Field(min_length=8, max_length=128)
     businessName: str | None = Field(default=None, max_length=160)
+    # Aceptación de los Términos y la Política de tratamiento de datos. None = app anterior que no
+    # lo envía: la cuenta se crea y la aceptación se pide al entrar (ver /api/auth/me/accept-terms).
+    acceptTerms: bool | None = None
 
     @field_validator("email")
     @classmethod
@@ -272,6 +275,7 @@ class RegisterPayload(BaseModel):
 class LoginPayload(BaseModel):
     email: str = Field(min_length=5, max_length=160)
     password: str = Field(min_length=1, max_length=128)
+    remember: bool = False  # "Mantener sesión iniciada": 30 días renovables en este equipo
 
     @field_validator("email")
     @classmethod
