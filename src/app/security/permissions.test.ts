@@ -120,6 +120,13 @@ describe('canAccessPath', () => {
     expect(canAccessPath('/dashboard', 'business_admin')).toBe(true);
   });
 
+  it('muestra la suscripción solo al propietario', () => {
+    expect(canAccessPath('/subscription', 'owner', config())).toBe(true);
+    expect(canAccessPath('/subscription', 'cashier', config())).toBe(false);
+    expect(canAccessPath('/subscription', 'superadmin')).toBe(false);
+    expect(canAccessPath('/subscription', 'owner', config(), ['dashboard.view', 'sales.view'])).toBe(false);
+  });
+
   it('valida las rutas según el tipo de negocio', () => {
     expect(canAccessPath('/restaurant/tables', 'owner', restaurantConfig)).toBe(true);
     expect(canAccessPath('/restaurant/tables', 'owner', config())).toBe(false);
