@@ -152,7 +152,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
-    expose_headers=["Retry-After"],
+    expose_headers=["Retry-After", "X-Session-Expires"],
 )
 
 # The registration order matters when two paths overlap: keep it as it has always been.

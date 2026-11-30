@@ -4,31 +4,54 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { Package, Loader2 } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Package, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
+import { looksLikeEmail, passwordChecks, passwordProblem, passwordStrength } from '../utils/passwordRules';
+
+const inputClass = 'border-orange-200 focus:border-orange-400 focus:ring-orange-400';
+const strengthColors = ['bg-gray-200', 'bg-red-500', 'bg-amber-500', 'bg-lime-500', 'bg-green-600'];
+
+function FieldError({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <p id={id} role="alert" className="text-xs text-red-600">
+      {children}
+    </p>
+  );
+}
 
 export function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  const touch = (field: string) => setTouched(prev => ({ ...prev, [field]: true }));
+  const errors = {
+    name: name.trim().length < 2 ? 'Escribe tu nombre (mínimo 2 letras).' : '',
+    email: !looksLikeEmail(email) ? 'Escribe un correo válido, por ejemplo nombre@correo.com.' : '',
+    password: passwordProblem(password) ?? '',
+    confirmPassword: !confirmPassword || confirmPassword !== password ? 'Las contraseñas no coinciden.' : '',
+    acceptTerms: acceptTerms ? '' : 'Debes aceptar los Términos y la Política de datos.',
+  };
+  const isValid = Object.values(errors).every(error => !error);
+  const show = (field: keyof typeof errors) => (touched[field] ? errors[field] : '');
+  const strength = passwordStrength(password);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (password !== confirmPassword) {
-      toast.error('Las contraseñas no coinciden');
-      return;
-    }
+    setTouched({ name: true, email: true, password: true, confirmPassword: true, acceptTerms: true });
+    if (!isValid) return;
 
     setLoading(true);
-
     try {
-      const success = await register(email, password, name);
+      const success = await register(email.trim(), password, name.trim(), acceptTerms);
       if (success) {
         toast.success('¡Cuenta creada exitosamente!');
         navigate('/business-setup', { replace: true });
@@ -58,18 +81,22 @@ export function Register() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div className="space-y-2">
               <Label htmlFor="name">Nombre Completo</Label>
               <Input
                 id="name"
                 type="text"
+                autoComplete="name"
                 placeholder="Juan Pérez"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                required
-                className="border-orange-200 focus:border-orange-400 focus:ring-orange-400"
+                onBlur={() => touch('name')}
+                aria-invalid={!!show('name')}
+                aria-describedby={show('name') ? 'name-error' : undefined}
+                className={inputClass}
               />
+              {show('name') && <FieldError id="name-error">{show('name')}</FieldError>}
             </div>
 
             <div className="space-y-2">
@@ -77,39 +104,122 @@ export function Register() {
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
+                inputMode="email"
                 placeholder="ejemplo@correo.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                required
-                className="border-orange-200 focus:border-orange-400 focus:ring-orange-400"
+                onBlur={() => touch('email')}
+                aria-invalid={!!show('email')}
+                aria-describedby={show('email') ? 'email-error' : undefined}
+                className={inputClass}
               />
+              {show('email') && <FieldError id="email-error">{show('email')}</FieldError>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Mínimo 8 caracteres"
-                minLength={8}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                className="border-orange-200 focus:border-orange-400 focus:ring-orange-400"
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Letras y números, mínimo 8"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  onBlur={() => touch('password')}
+                  aria-invalid={!!show('password')}
+                  aria-describedby="password-rules"
+                  className={`${inputClass} pr-11`}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  onClick={() => setShowPassword(v => !v)}
+                  className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-700"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {password && (
+                <div className="flex items-center gap-2" aria-live="polite">
+                  <div className="flex flex-1 gap-1" aria-hidden="true">
+                    {[1, 2, 3, 4].map(level => (
+                      <span
+                        key={level}
+                        className={`h-1.5 flex-1 rounded-full ${strength.score >= level ? strengthColors[strength.score] : 'bg-gray-200'}`}
+                      />
+                    ))}
+                  </div>
+                  <span className="w-20 text-right text-xs font-medium text-gray-600">{strength.label}</span>
+                </div>
+              )}
+              <ul id="password-rules" className="space-y-1">
+                {passwordChecks(password).map(check => (
+                  <li
+                    key={check.label}
+                    className={`flex items-center gap-1.5 text-xs ${check.ok ? 'text-green-700' : 'text-gray-500'}`}
+                  >
+                    {check.ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
+                    {check.label}
+                    <span className="sr-only">{check.ok ? ' (cumple)' : ' (falta)'}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirmar Contraseña</Label>
               <Input
                 id="confirmPassword"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
-                required
-                className="border-orange-200 focus:border-orange-400 focus:ring-orange-400"
+                onBlur={() => touch('confirmPassword')}
+                aria-invalid={!!show('confirmPassword')}
+                aria-describedby={show('confirmPassword') ? 'confirm-error' : undefined}
+                className={inputClass}
               />
+              {show('confirmPassword') && <FieldError id="confirm-error">{show('confirmPassword')}</FieldError>}
+            </div>
+
+            <div className="space-y-1">
+              <label className="flex items-start gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={acceptTerms}
+                  onChange={e => {
+                    setAcceptTerms(e.target.checked);
+                    touch('acceptTerms');
+                  }}
+                  aria-invalid={!!show('acceptTerms')}
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 accent-orange-600"
+                />
+                <span>
+                  Acepto los{' '}
+                  <a
+                    href="/terminos"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-orange-600 underline"
+                  >
+                    Términos y condiciones
+                  </a>{' '}
+                  y autorizo el tratamiento de mis datos según la{' '}
+                  <a
+                    href="/privacidad"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-orange-600 underline"
+                  >
+                    Política de tratamiento de datos
+                  </a>
+                  .
+                </span>
+              </label>
+              {show('acceptTerms') && <FieldError id="terms-error">{show('acceptTerms')}</FieldError>}
             </div>
 
             <Button

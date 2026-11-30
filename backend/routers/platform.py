@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from backend.core.context import current_identity
 from backend.core.db import connection, timestamp_iso
-from backend.core.security import hash_password
+from backend.core.security import hash_new_password
 from backend.schemas import PlatformCreateUserPayload, SupportMessagePayload, SupportStatusPayload
 from backend.services.subscriptions import subscription_for_business
 from backend.services.support import support_case_out, support_messages_out
@@ -159,7 +159,7 @@ def platform_create_user(payload: PlatformCreateUserPayload):
             if user_count >= subscription["plan"]["maxUsers"]:
                 raise HTTPException(409, f"El plan {subscription['plan']['name']} permite hasta {subscription['plan']['maxUsers']} usuarios en total.")
     try:
-        password_hash = hash_password(payload.password)
+        password_hash = hash_new_password(payload.password)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     user_id = f"USR-{uuid.uuid4().hex[:12].upper()}"
