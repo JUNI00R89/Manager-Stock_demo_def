@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { clearSessionExpiry } from '../utils/sessionExpiry';
 import { authService, type AuthUser } from '../services/dataService';
 
 interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<AuthUser | null>;
-  register: (email: string, password: string, name: string) => Promise<AuthUser | null>;
+  login: (email: string, password: string, remember?: boolean) => Promise<AuthUser | null>;
+  register: (email: string, password: string, name: string, acceptTerms?: boolean) => Promise<AuthUser | null>;
+  acceptTerms: (version: string) => Promise<void>;
   logout: () => void;
   updateSubscription: (subscription: 'basic' | 'premium') => void;
   saveHiddenNav: (hiddenNav: string[]) => Promise<void>;
@@ -49,16 +51,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('businessConfig');
   };
 
-  const login = async (email: string, password: string): Promise<AuthUser | null> => {
-    const response = await authService.login(email, password);
+  const login = async (email: string, password: string, remember = false): Promise<AuthUser | null> => {
+    const response = await authService.login(email, password, remember);
     establishSession(response.access_token, response.user);
     return response.user;
   };
 
-  const register = async (email: string, password: string, name: string): Promise<AuthUser | null> => {
-    const response = await authService.register(name, email, password);
+  const register = async (
+    email: string,
+    password: string,
+    name: string,
+    acceptTerms = false,
+  ): Promise<AuthUser | null> => {
+    const response = await authService.register(name, email, password, acceptTerms);
     establishSession(response.access_token, response.user);
     return response.user;
+  };
+
+  const acceptTerms = async (version: string) => {
+    const updated = await authService.acceptTerms(version);
+    setUser(current =>
+      current ? { ...current, termsAcceptedAt: updated.termsAcceptedAt, termsVersion: updated.termsVersion } : current,
+    );
   };
 
   const logout = () => {
@@ -66,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void authService.logout().catch(() => undefined);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem('businessConfig');
+    clearSessionExpiry();
     setUser(null);
   };
 
@@ -79,7 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateSubscription, saveHiddenNav }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, acceptTerms, logout, updateSubscription, saveHiddenNav }}
+    >
       {children}
     </AuthContext.Provider>
   );

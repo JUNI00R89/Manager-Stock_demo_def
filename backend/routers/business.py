@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from backend.core.config import DEFAULT_TAX_RATE
 from backend.core.context import current_business_id, current_identity
 from backend.core.db import audit, connection, timestamp_iso
-from backend.core.security import hash_password
+from backend.core.security import hash_new_password
 from backend.schemas import BusinessConfigPayload, CreateStaffPayload, CustomRolePayload, UpdateStaffPayload
 from backend.services.business_types import process_due_type_transitions
 from backend.services.catalog import canonical_business_type
@@ -263,7 +263,7 @@ def create_business_user(payload: CreateStaffPayload):
         payload.role = "cashier"
     email = payload.email.strip().lower()
     try:
-        password_hash = hash_password(payload.password)  # slow on purpose: done before taking the write lock
+        password_hash = hash_new_password(payload.password)  # slow on purpose: done before taking the write lock
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     user_id = f"USR-{uuid.uuid4().hex[:12].upper()}"
@@ -305,7 +305,7 @@ def reset_staff_password(user_id: str, payload: ResetStaffPasswordPayload):
         if identity["role"] == "business_admin" and target["role"] != "cashier":
             raise HTTPException(403, "No puedes administrar usuarios con permisos superiores.")
         try:
-            password_hash = hash_password(payload.newPassword)
+            password_hash = hash_new_password(payload.newPassword)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         conn.execute("UPDATE auth_users SET password_hash=? WHERE id=?", (password_hash, user_id))

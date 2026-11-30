@@ -24,6 +24,7 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -45,7 +46,7 @@ export function Login() {
     e.preventDefault();
     setLoading(true);
     try {
-      const loggedUser = await login(email, password);
+      const loggedUser = await login(email, password, remember);
       if (!loggedUser) throw new Error('No se pudo iniciar sesión.');
       goToApp(loggedUser);
     } catch (error) {
@@ -186,6 +187,20 @@ export function Login() {
                   </button>
                 </div>
               </div>
+              <label className="flex items-start gap-2 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={e => setRemember(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 accent-orange-600"
+                />
+                <span>
+                  Mantener sesión iniciada
+                  <span className="block text-xs text-slate-400">
+                    30 días en este equipo. No lo uses en equipos compartidos.
+                  </span>
+                </span>
+              </label>
               <Button
                 type="submit"
                 disabled={loading}
