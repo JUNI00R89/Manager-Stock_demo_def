@@ -2,6 +2,7 @@ import { useLocation, useOutlet } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { LayoutChromeHost } from './Layout';
 import { EASE_OUT, pageExit } from './motion/Reveal';
+import { SessionGuards } from './SessionGuards';
 
 /**
  * Marco persistente de la aplicación.
@@ -21,6 +22,7 @@ export function AppShell() {
 
   return (
     <LayoutChromeHost>
+      <SessionGuards />
       {reduceMotion ? (
         outlet
       ) : (

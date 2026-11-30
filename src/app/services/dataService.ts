@@ -1,4 +1,5 @@
 import type { Product, Supplier } from '../utils/types';
+import { noteSessionExpiry } from '../utils/sessionExpiry';
 import { desktop, isDesktopMode } from './desktop';
 
 export type SaleStatus = 'completed' | 'pending' | 'cancelled';
@@ -770,6 +771,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(init.headers || {}),
     },
   });
+  noteSessionExpiry(response.headers.get('X-Session-Expires'));
   const rawBody = await response.text().catch(() => '');
   let body: any = null;
   if (rawBody) {
@@ -791,6 +793,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export interface AuthUser {
   id: string;
+  termsAcceptedAt?: string | null;
+  termsVersion?: string | null;
   email: string;
   name: string;
   role: 'superadmin' | 'owner' | 'business_admin' | 'cashier';
@@ -815,13 +819,16 @@ export interface AuthResponse {
 }
 
 export const authService = {
-  login(email: string, password: string) {
+  login(email: string, password: string, remember = false) {
     if (isDesktopMode()) return desktop.auth.login(email, password);
-    return api<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    return api<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, remember }) });
   },
-  register(name: string, email: string, password: string) {
+  register(name: string, email: string, password: string, acceptTerms = false) {
     if (isDesktopMode()) return desktop.auth.register(name, email, password);
-    return api<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) });
+    return api<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password, acceptTerms }),
+    });
   },
   me() {
     if (isDesktopMode())
@@ -852,6 +859,10 @@ export const authService = {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
+  },
+  /** Cuentas sin aceptación registrada (creadas antes de los términos): aceptan la versión vigente. */
+  acceptTerms(version: string) {
+    return api<AuthUser>('/auth/me/accept-terms', { method: 'POST', body: JSON.stringify({ version }) });
   },
   logoutAll() {
     return api<{ ok: boolean; closedSessions: number }>('/auth/logout-all', { method: 'POST' });
