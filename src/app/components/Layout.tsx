@@ -21,7 +21,6 @@ import {
   LogOut,
   Bell,
   UserRound,
-  Database,
   Barcode,
   Truck,
   Store,
@@ -765,21 +764,35 @@ function LayoutShell({ children }: LayoutProps) {
             </p>
           </div>
 
+          {/* Punto de conexión: verde conectado, rojo sin conexión, gris mientras se verifica. */}
           <div
             data-tour="conexion"
-            title={
-              databaseConnected
-                ? 'Las operaciones se guardan en el servidor.'
-                : 'No hay conexión con el servidor. En el punto de venta puedes seguir vendiendo en efectivo o con pago digital: las ventas se envían al volver la conexión.'
+            role="status"
+            aria-label={
+              databaseConnected === null
+                ? 'Verificando la conexión'
+                : databaseConnected
+                  ? 'Conectado al servidor'
+                  : 'Sin conexión con el servidor'
             }
-            className={`hidden sm:flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold ${databaseConnected ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
+            title={
+              databaseConnected === null
+                ? 'Verificando la conexión…'
+                : databaseConnected
+                  ? 'Conectado: las operaciones se guardan en el servidor.'
+                  : 'Sin conexión con el servidor. En el punto de venta puedes seguir vendiendo en efectivo o con pago digital: las ventas se envían al volver la conexión.'
+            }
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
           >
-            <Database size={13} />
-            {databaseConnected === null
-              ? 'Verificando datos…'
-              : databaseConnected
-                ? 'Base de datos conectada'
-                : 'Sin conexión con el servidor'}
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                databaseConnected === null
+                  ? 'bg-gray-400'
+                  : databaseConnected
+                    ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]'
+                    : 'bg-red-500 shadow-[0_0_0_3px_rgba(239,68,68,0.25)]'
+              }`}
+            />
           </div>
 
           {/* Empresa selector (desktop) */}
