@@ -59,6 +59,8 @@ import {
 import { NavCustomizeDialog, ALWAYS_VISIBLE_NAV } from './NavCustomizeDialog';
 
 import { dataService } from '../services/dataService';
+import { flushOfflineSales } from '../services/offlineSales';
+import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { canAccessPath } from '../security/permissions';
 import { toastError } from '../utils/notifications';
@@ -141,6 +143,10 @@ function LayoutShell({ children }: LayoutProps) {
         const connected = await dataService.apiIsAvailable();
         if (!active) return;
         setDatabaseConnected(connected);
+        if (connected && user) {
+          const sent = await flushOfflineSales(user.id, request => dataService.createSale(request));
+          if (sent) toast.success(`Se enviaron ${sent} ${sent === 1 ? 'venta hecha' : 'ventas hechas'} sin conexión.`);
+        }
         if (!config?.features.inventory) {
           setLowStockCount(0);
           return;
@@ -154,11 +160,14 @@ function LayoutShell({ children }: LayoutProps) {
     };
     void refreshDataStatus();
     const timer = window.setInterval(() => void refreshDataStatus(), 20000);
+    const onOnline = () => void refreshDataStatus();
+    window.addEventListener('online', onOnline);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('online', onOnline);
     };
-  }, [config?.features.inventory]);
+  }, [config?.features.inventory, user]);
 
   useEffect(() => {
     setMobileSidebarOpen(false);
@@ -758,7 +767,7 @@ function LayoutShell({ children }: LayoutProps) {
             title={
               databaseConnected
                 ? 'Las operaciones se guardan en el servidor.'
-                : 'No hay conexión con el servidor. Las operaciones que lo requieren pueden fallar; no continúes ventas hasta recuperar la conexión.'
+                : 'No hay conexión con el servidor. En el punto de venta puedes seguir vendiendo en efectivo o con pago digital: las ventas se envían al volver la conexión.'
             }
             className={`hidden sm:flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold ${databaseConnected ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
           >

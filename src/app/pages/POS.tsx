@@ -50,7 +50,17 @@ import {
   type DigitalProvider,
   type CashSessionRecord,
   type CreateSaleInput,
+  OfflineError,
 } from '../services/dataService';
+import {
+  canSellOffline,
+  discardOfflineSale,
+  flushOfflineSales,
+  offlineSales,
+  OFFLINE_SALES_EVENT,
+  queueOfflineSale,
+  type OfflineSale,
+} from '../services/offlineSales';
 import { useAuth } from '../context/AuthContext';
 import { canPerformAction } from '../security/permissions';
 import { useBusiness } from '../context/BusinessContext';
@@ -139,6 +149,19 @@ export function POS() {
   const [showCloseTurn, setShowCloseTurn] = useState(false);
   const [closingAmount, setClosingAmount] = useState('');
   const [cashSession, setCashSession] = useState<CashSessionRecord | null>(null);
+  const [queued, setQueued] = useState<OfflineSale[]>(() => (user ? offlineSales(user.id) : []));
+  useEffect(() => {
+    if (!user) return;
+    const refresh = () => setQueued(offlineSales(user.id));
+    window.addEventListener(OFFLINE_SALES_EVENT, refresh);
+    return () => window.removeEventListener(OFFLINE_SALES_EVENT, refresh);
+  }, [user]);
+  const sendQueued = async () => {
+    if (!user) return;
+    const sent = await flushOfflineSales(user.id, request => dataService.createSale(request));
+    if (sent) toast.success(`Se enviaron ${sent} ${sent === 1 ? 'venta hecha' : 'ventas hechas'} sin conexión.`);
+    else if (offlineSales(user.id).some(sale => !sale.error)) toast.error('Todavía no hay conexión con el servidor.');
+  };
   const [savingSession, setSavingSession] = useState(false);
   const [editingDiscount, setEditingDiscount] = useState<string | null>(null);
   const [discountInput, setDiscountInput] = useState('');
@@ -202,6 +225,10 @@ export function POS() {
     }
     if (cart.length) {
       toast.error('Termina o vacía la venta actual antes de cerrar caja.');
+      return;
+    }
+    if (queued.some(sale => sale.request.cashSessionId === cashSession.id)) {
+      toast.error('Hay ventas hechas sin conexión que no se han enviado. Envíalas antes de cerrar caja.');
       return;
     }
     const amount = Number(closingAmount);
@@ -458,6 +485,47 @@ export function POS() {
       setShowReceipt(true);
       toast.success('Venta guardada correctamente', { description: `${sale.id} · ${money(sale.totalPrice)}` });
     } catch (error) {
+      if (error instanceof OfflineError && user) {
+        const request = (JSON.parse(localStorage.getItem(pendingKey) || 'null') as PendingPayment | null)?.request;
+        if (request && canSellOffline(request)) {
+          queueOfflineSale(user.id, request, total);
+          localStorage.removeItem(pendingKey);
+          setPendingPayment(null);
+          setProducts(prev =>
+            prev.map(p => {
+              const sold = cart.filter(item => item.productId === p.id).reduce((sum, item) => sum + item.quantity, 0);
+              return sold ? { ...p, stock: p.stock - sold } : p;
+            }),
+          );
+          setReceiptData({
+            id: request.idempotencyKey,
+            invoiceNumber: 'Pendiente de envío',
+            offline: true,
+            date: new Date().toISOString(),
+            customer: request.customer,
+            items: cart.map((item, index) => ({ ...item, lineKey: `${item.productId}-${index}` })),
+            subtotal,
+            discountAmount,
+            globalDiscount,
+            afterDiscount,
+            tax,
+            total,
+            paymentMethod: request.paymentMethod,
+            splitPayments: [],
+            cashReceived: paymentMethod === 'cash' ? Number(cashReceived) : total,
+            change: paymentMethod === 'cash' ? Math.max(0, Number(cashReceived) - total) : 0,
+          });
+          setShowReceipt(true);
+          toast.warning('Sin conexión: la venta quedó guardada en este equipo.', {
+            description: 'Se enviará sola cuando vuelva internet. No cierres caja hasta que se envíe.',
+          });
+          return;
+        }
+        toast.error('Sin conexión solo se puede vender en efectivo o con pago digital (Nequi, Daviplata, Bre-B).', {
+          description: 'Fiado, tarjeta y pago dividido esperan a que vuelva internet.',
+        });
+        return;
+      }
       if (
         error &&
         typeof error === 'object' &&
@@ -670,6 +738,39 @@ export function POS() {
               </Button>
             </div>
           </div>
+
+          {queued.length > 0 && (
+            <div role="status" className="rounded-xl border border-amber-300 bg-amber-500/10 p-3 text-sm space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">
+                  {queued.length} {queued.length === 1 ? 'venta hecha' : 'ventas hechas'} sin conexión por enviar
+                </p>
+                <Button size="sm" variant="outline" className="min-h-11" onClick={() => void sendQueued()}>
+                  Enviar ahora
+                </Button>
+              </div>
+              {queued
+                .filter(sale => sale.error)
+                .map(sale => (
+                  <div key={sale.key} className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-destructive">
+                      {money(sale.total)} · {new Date(sale.queuedAt).toLocaleString('es-CO')}: {sale.error}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-11"
+                      onClick={() => {
+                        if (window.confirm('¿Descartar esta venta? No quedará registrada en el servidor.'))
+                          discardOfflineSale(sale.key);
+                      }}
+                    >
+                      Descartar
+                    </Button>
+                  </div>
+                ))}
+            </div>
+          )}
 
           {/* Search + categories */}
           <div className="space-y-2">
@@ -1222,9 +1323,13 @@ export function POS() {
         <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-600">
-              <Check size={20} /> Venta completada
+              <Check size={20} /> {receiptData?.offline ? 'Venta guardada sin conexión' : 'Venta completada'}
             </DialogTitle>
-            <DialogDescription>Recibo generado correctamente</DialogDescription>
+            <DialogDescription>
+              {receiptData?.offline
+                ? 'Se enviará al servidor cuando vuelva internet.'
+                : 'Recibo generado correctamente'}
+            </DialogDescription>
           </DialogHeader>
 
           {receiptData && (

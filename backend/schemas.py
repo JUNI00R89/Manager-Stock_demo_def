@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -235,6 +235,23 @@ class SalePayload(BaseModel):
     globalDiscountPercent: float = Field(default=0, ge=0, le=100)
     taxRate: float = Field(default=DEFAULT_TAX_RATE, ge=0, le=0.3)
     status: Literal["completed", "pending"] = "completed"
+    # Hora real de una venta que el POS hizo sin conexión y envía al volver internet.
+    offlineCreatedAt: datetime | None = None
+
+    @model_validator(mode="after")
+    def offline_rules(self):
+        if self.offlineCreatedAt is None:
+            return self
+        if self.paymentMethod not in ("cash", "digital") or self.payments or self.orderIds or self.appointmentIds or self.appointmentId:
+            raise ValueError("Sin conexión solo se aceptan ventas del punto de venta en efectivo o con pago digital.")
+        if not self.cashSessionId:
+            raise ValueError("Una venta sin conexión necesita la caja que estaba abierta.")
+        made_at = self.offlineCreatedAt if self.offlineCreatedAt.tzinfo else self.offlineCreatedAt.replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+        if not now - timedelta(days=7) <= made_at <= now + timedelta(minutes=5):
+            raise ValueError("La hora de la venta sin conexión no es válida (máximo 7 días atrás).")
+        self.offlineCreatedAt = made_at
+        return self
 
     @model_validator(mode="after")
     def single_digital_needs_provider(self):
