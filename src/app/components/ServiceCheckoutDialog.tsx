@@ -8,7 +8,6 @@ import {
   type ServiceAppointmentRecord,
   type SaleRecord,
 } from '../services/dataService';
-import { isDesktopMode } from '../services/desktop';
 import type { Product } from '../utils/types';
 import { useAuth } from '../context/AuthContext';
 import { useBusiness } from '../context/BusinessContext';
@@ -46,7 +45,6 @@ export function ServiceCheckoutDialog({
   const [pending, setPending] = useState<string | null>(() => sessionStorage.getItem(key));
   const canCollect = canPerformAction(user, 'services.manage') && canPerformAction(user, 'cash.manage');
   useEffect(() => {
-    if (isDesktopMode()) return;
     let active = true;
     void api<SaleRecord | null>(`/services/appointments/${appointment.id}/receipt`)
       .then(r => {
@@ -133,9 +131,7 @@ export function ServiceCheckoutDialog({
             {appointment.clienteNombre} · {appointment.servicioNombre}
           </DialogDescription>
         </DialogHeader>
-        {isDesktopMode() ? (
-          <p>Este cobro integrado requiere la aplicación conectada al servidor.</p>
-        ) : receipt ? (
+        {receipt ? (
           <div className="space-y-3">
             <p className="break-words">{receipt.id}</p>
             {receipt.items.map((i, index) => (

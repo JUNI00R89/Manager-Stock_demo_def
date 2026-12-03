@@ -59,7 +59,6 @@ import {
 import { NavCustomizeDialog, ALWAYS_VISIBLE_NAV } from './NavCustomizeDialog';
 
 import { dataService } from '../services/dataService';
-import { isDesktopMode } from '../services/desktop';
 import { motion, AnimatePresence } from 'motion/react';
 import { canAccessPath } from '../security/permissions';
 import { toastError } from '../utils/notifications';
@@ -757,11 +756,9 @@ function LayoutShell({ children }: LayoutProps) {
 
           <div
             title={
-              isDesktopMode()
-                ? 'Aplicación de escritorio: los datos demo se guardan en este equipo.'
-                : databaseConnected
-                  ? 'Las operaciones del servidor se guardan en SQLite.'
-                  : 'No hay conexión con la API. Las operaciones que requieren el servidor pueden fallar; no continúes ventas hasta recuperar la conexión.'
+              databaseConnected
+                ? 'Las operaciones se guardan en el servidor.'
+                : 'No hay conexión con el servidor. Las operaciones que lo requieren pueden fallar; no continúes ventas hasta recuperar la conexión.'
             }
             className={`hidden sm:flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold ${databaseConnected ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
           >
@@ -770,9 +767,7 @@ function LayoutShell({ children }: LayoutProps) {
               ? 'Verificando datos…'
               : databaseConnected
                 ? 'Base de datos conectada'
-                : isDesktopMode()
-                  ? 'Modo escritorio local'
-                  : 'Modo local de prueba'}
+                : 'Sin conexión con el servidor'}
           </div>
 
           {/* Empresa selector (desktop) */}

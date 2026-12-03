@@ -10,7 +10,7 @@ import { createBrowserRouter, Navigate, useLocation, useNavigate, useRouteError 
 import { useAuth } from './context/AuthContext';
 import { useBusiness } from './context/BusinessContext';
 import { canAccessPath } from './security/permissions';
-import { isInstalledApp } from './services/desktop';
+import { isInstalledApp } from './services/installedApp';
 const Login = lazy(() => import('./pages/Login').then(module => ({ default: module.Login })));
 const Register = lazy(() => import('./pages/Register').then(module => ({ default: module.Register })));
 const BusinessSetup = lazy(() => import('./pages/BusinessSetup').then(module => ({ default: module.BusinessSetup })));
