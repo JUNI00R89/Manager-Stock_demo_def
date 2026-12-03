@@ -51,7 +51,6 @@ import {
   type CashSessionRecord,
   type CreateSaleInput,
 } from '../services/dataService';
-import { isDesktopMode } from '../services/desktop';
 import { useAuth } from '../context/AuthContext';
 import { canPerformAction } from '../security/permissions';
 import { useBusiness } from '../context/BusinessContext';
@@ -418,10 +417,8 @@ export function POS() {
             : {}),
         },
       };
-      if (!isDesktopMode()) {
-        localStorage.setItem(pendingKey, JSON.stringify(pending));
-        setPendingPayment(pending);
-      }
+      localStorage.setItem(pendingKey, JSON.stringify(pending));
+      setPendingPayment(pending);
       const sale = await dataService.createSale(pending.request);
       localStorage.removeItem(pendingKey);
       setPendingPayment(null);

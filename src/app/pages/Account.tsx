@@ -9,7 +9,6 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/dataService';
-import { isDesktopMode } from '../services/desktop';
 import { roleLabel } from '../security/permissions';
 import { toastError } from '../utils/notifications';
 
@@ -22,7 +21,6 @@ export function Account() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-  const desktop = isDesktopMode();
 
   const changePassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -82,86 +80,79 @@ export function Account() {
           </div>
         </Card>
 
-        {desktop ? (
-          <Card className="rounded-2xl border-dashed p-6 text-sm text-muted-foreground">
-            Cambiar la contraseña y cerrar sesiones necesita conexión con el servidor. En la versión de escritorio local
-            no está disponible.
-          </Card>
-        ) : (
-          <>
-            <Card className="rounded-2xl border-border/70 p-6 shadow-sm">
-              <form onSubmit={changePassword} className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <KeyRound className="mt-1 h-5 w-5 text-[var(--brand-primary)]" />
-                  <div>
-                    <h3 className="text-lg font-semibold">Cambiar contraseña</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Al cambiarla se cierra la sesión en tus otros dispositivos; en este sigues dentro.
-                    </p>
-                  </div>
+        <>
+          <Card className="rounded-2xl border-border/70 p-6 shadow-sm">
+            <form onSubmit={changePassword} className="space-y-4">
+              <div className="flex items-start gap-3">
+                <KeyRound className="mt-1 h-5 w-5 text-[var(--brand-primary)]" />
+                <div>
+                  <h3 className="text-lg font-semibold">Cambiar contraseña</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Al cambiarla se cierra la sesión en tus otros dispositivos; en este sigues dentro.
+                  </p>
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="current-password">Contraseña actual</Label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={current}
+                  onChange={event => setCurrent(event.target.value)}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="current-password">Contraseña actual</Label>
+                  <Label htmlFor="new-password">Contraseña nueva</Label>
                   <Input
-                    id="current-password"
+                    id="new-password"
                     type="password"
-                    autoComplete="current-password"
-                    value={current}
-                    onChange={event => setCurrent(event.target.value)}
+                    autoComplete="new-password"
+                    value={next}
+                    onChange={event => setNext(event.target.value)}
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="new-password">Contraseña nueva</Label>
-                    <Input
-                      id="new-password"
-                      type="password"
-                      autoComplete="new-password"
-                      value={next}
-                      onChange={event => setNext(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirm-password">Repite la contraseña nueva</Label>
-                    <Input
-                      id="confirm-password"
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirm}
-                      onChange={event => setConfirm(event.target.value)}
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm-password">Repite la contraseña nueva</Label>
+                  <Input
+                    id="confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={event => setConfirm(event.target.value)}
+                  />
                 </div>
-                {error && (
-                  <p role="alert" className="text-sm text-rose-600">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" disabled={saving}>
-                  {saving && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-                  Cambiar contraseña
-                </Button>
-              </form>
-            </Card>
-
-            <Card className="rounded-2xl border-border/70 p-6 shadow-sm">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <MonitorSmartphone className="mt-1 h-5 w-5 text-[var(--brand-primary)]" />
-                  <div>
-                    <h3 className="text-lg font-semibold">Sesiones abiertas</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Si perdiste un celular o usaste un computador ajeno, cierra la sesión en todos los demás.
-                    </p>
-                  </div>
-                </div>
-                <Button variant="outline" onClick={() => setConfirmLogoutAll(true)}>
-                  Cerrar sesión en los demás dispositivos
-                </Button>
               </div>
-            </Card>
-          </>
-        )}
+              {error && (
+                <p role="alert" className="text-sm text-rose-600">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" disabled={saving}>
+                {saving && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                Cambiar contraseña
+              </Button>
+            </form>
+          </Card>
+
+          <Card className="rounded-2xl border-border/70 p-6 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <MonitorSmartphone className="mt-1 h-5 w-5 text-[var(--brand-primary)]" />
+                <div>
+                  <h3 className="text-lg font-semibold">Sesiones abiertas</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Si perdiste un celular o usaste un computador ajeno, cierra la sesión en todos los demás.
+                  </p>
+                </div>
+              </div>
+              <Button variant="outline" onClick={() => setConfirmLogoutAll(true)}>
+                Cerrar sesión en los demás dispositivos
+              </Button>
+            </div>
+          </Card>
+        </>
       </div>
       <ConfirmActionDialog
         open={confirmLogoutAll}

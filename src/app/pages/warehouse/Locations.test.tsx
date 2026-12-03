@@ -24,10 +24,8 @@ const deleteInventoryLocation = vi.fn(async (id: string) => ({ ok: true, id }));
 const updateInventoryLocation = vi.fn(async (id: string, input: object) => ({ ...base, ...input, id }));
 const getInventoryLocations = vi.fn(async (includeInactive?: boolean) => (includeInactive ? [base, inactive] : [base]));
 const reload = vi.fn(async () => undefined);
-const desktop = { on: false };
 
 vi.mock('../../components/Layout', () => ({ Layout: ({ children }: { children: ReactNode }) => <>{children}</> }));
-vi.mock('../../services/desktop', () => ({ isDesktopMode: () => desktop.on }));
 vi.mock('../../services/dataService', () => ({
   dataService: { deleteInventoryLocation, updateInventoryLocation, getInventoryLocations },
 }));
@@ -44,7 +42,6 @@ const { Locations } = await import('./Locations');
 describe('Ubicaciones de bodega', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    desktop.on = false;
   });
 
   it('el botón Desactivar pide confirmación y desactiva la ubicación', async () => {
@@ -79,14 +76,5 @@ describe('Ubicaciones de bodega', () => {
         expect.objectContaining({ code: 'B-02', active: true }),
       ),
     );
-  });
-
-  it('en la app de escritorio no ofrece desactivar ni reactivar (solo funciona con servidor)', async () => {
-    desktop.on = true;
-    render(<Locations />);
-
-    expect(await screen.findByText('A-01')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Reactivar' })).not.toBeInTheDocument();
   });
 });

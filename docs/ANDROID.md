@@ -30,7 +30,6 @@ probar, no para publicar en Google Play.
 
 ```
 VITE_API_URL=https://manager-stock-api.onrender.com/api
-VITE_DESKTOP_CONNECTED=1
 ```
 
 Si la dirección no es `https://…/api`, la compilación se detiene con un mensaje.
