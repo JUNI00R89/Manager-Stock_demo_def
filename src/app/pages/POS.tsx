@@ -542,9 +542,9 @@ export function POS() {
   };
 
   const handleNewSale = () => {
+    // receiptData se queda hasta la próxima venta: borrarlo aquí cambiaba el título mientras el diálogo se cerraba.
     setShowReceipt(false);
     clearCart();
-    setReceiptData(null);
   };
 
   const handleBarcodeScanned = (code: string, product: Product | null) => {
@@ -1432,36 +1432,46 @@ export function POS() {
                 <Button
                   variant="outline"
                   onClick={() => window.print()}
-                  className="border-border text-foreground text-xs"
+                  className={`border-border text-foreground text-xs ${receiptData.offline ? 'col-span-2' : ''}`}
                 >
                   <Printer size={14} className="mr-1" /> Imprimir
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const msg = `*${config?.name || 'Manager Stock'}*\nComprobante interno: ${receiptData.invoiceNumber}\nFecha: ${new Date(receiptData.date).toLocaleString('es-CO')}\n\n${receiptData.items.map((i: CartItem) => `${i.quantity}x ${i.name} - ${money(itemSubtotal(i))}`).join('\n')}\n\nSubtotal: ${money(receiptData.subtotal)}\nIVA: ${money(receiptData.tax)}\n*Total: ${money(receiptData.total)}*\nMétodo: ${receiptData.paymentMethod === 'cash' ? 'Efectivo' : receiptData.paymentMethod === 'card' ? 'Tarjeta' : receiptData.paymentMethod === 'digital' ? 'Billetera digital' : receiptData.paymentMethod === 'transfer' ? 'Transferencia' : receiptData.paymentMethod === 'credit' ? 'Fiado' : receiptData.paymentMethod === 'split' ? 'Pago dividido' : receiptData.paymentMethod}`;
-                    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-                  }}
-                  className="border-green-200 text-green-700 dark:border-green-800 dark:text-green-400 text-xs"
-                >
-                  <MessageCircle size={14} className="mr-1" /> WhatsApp
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const subject = encodeURIComponent(
-                      `Recibo ${receiptData.invoiceNumber} - ${config?.name || 'Manager Stock'}`,
-                    );
-                    const body = encodeURIComponent(
-                      `Comprobante interno: ${receiptData.invoiceNumber}\nFecha: ${new Date(receiptData.date).toLocaleString('es-CO')}\n\n${receiptData.items.map((i: CartItem) => `${i.quantity}x ${i.name} - ${money(itemSubtotal(i))}`).join('\n')}\n\nSubtotal: ${money(receiptData.subtotal)}\nIVA: ${money(receiptData.tax)}\nTotal: ${money(receiptData.total)}\nMétodo: ${receiptData.paymentMethod}`,
-                    );
-                    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                  }}
-                  className="border-blue-200 text-blue-700 dark:border-blue-800 dark:text-blue-400 text-xs col-span-2"
-                >
-                  <Mail size={14} className="mr-1" /> Enviar por correo
-                </Button>
+                {!receiptData.offline && (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const msg = `*${config?.name || 'Manager Stock'}*\nComprobante interno: ${receiptData.invoiceNumber}\nFecha: ${new Date(receiptData.date).toLocaleString('es-CO')}\n\n${receiptData.items.map((i: CartItem) => `${i.quantity}x ${i.name} - ${money(itemSubtotal(i))}`).join('\n')}\n\nSubtotal: ${money(receiptData.subtotal)}\nIVA: ${money(receiptData.tax)}\n*Total: ${money(receiptData.total)}*\nMétodo: ${receiptData.paymentMethod === 'cash' ? 'Efectivo' : receiptData.paymentMethod === 'card' ? 'Tarjeta' : receiptData.paymentMethod === 'digital' ? 'Billetera digital' : receiptData.paymentMethod === 'transfer' ? 'Transferencia' : receiptData.paymentMethod === 'credit' ? 'Fiado' : receiptData.paymentMethod === 'split' ? 'Pago dividido' : receiptData.paymentMethod}`;
+                        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                      }}
+                      className="border-green-200 text-green-700 dark:border-green-800 dark:text-green-400 text-xs"
+                    >
+                      <MessageCircle size={14} className="mr-1" /> WhatsApp
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const subject = encodeURIComponent(
+                          `Recibo ${receiptData.invoiceNumber} - ${config?.name || 'Manager Stock'}`,
+                        );
+                        const body = encodeURIComponent(
+                          `Comprobante interno: ${receiptData.invoiceNumber}\nFecha: ${new Date(receiptData.date).toLocaleString('es-CO')}\n\n${receiptData.items.map((i: CartItem) => `${i.quantity}x ${i.name} - ${money(itemSubtotal(i))}`).join('\n')}\n\nSubtotal: ${money(receiptData.subtotal)}\nIVA: ${money(receiptData.tax)}\nTotal: ${money(receiptData.total)}\nMétodo: ${receiptData.paymentMethod}`,
+                        );
+                        window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                      }}
+                      className="border-blue-200 text-blue-700 dark:border-blue-800 dark:text-blue-400 text-xs col-span-2"
+                    >
+                      <Mail size={14} className="mr-1" /> Enviar por correo
+                    </Button>
+                  </>
+                )}
               </div>
+              {receiptData.offline && (
+                <p className="text-xs text-muted-foreground">
+                  El número definitivo del comprobante se asigna cuando la venta llega al servidor. Si el cliente lo
+                  necesita ahora, imprímelo.
+                </p>
+              )}
 
               <Button
                 onClick={handleNewSale}
