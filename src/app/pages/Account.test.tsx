@@ -4,10 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const changePassword = vi.fn(async () => ({ ok: true, closedSessions: 2 }));
 const logoutAll = vi.fn(async () => ({ ok: true, closedSessions: 3 }));
-const desktop = { on: false };
 
 vi.mock('../components/Layout', () => ({ Layout: ({ children }: { children: ReactNode }) => <>{children}</> }));
-vi.mock('../services/desktop', () => ({ isDesktopMode: () => desktop.on }));
 vi.mock('../services/dataService', () => ({ authService: { changePassword, logoutAll } }));
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'U1', name: 'Dueña', email: 'duena@negocio.co', role: 'owner' } }),
@@ -22,7 +20,6 @@ function fill(label: string, value: string) {
 describe('Mi cuenta', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    desktop.on = false;
   });
 
   it('cambia la contraseña con la actual y la nueva repetida', async () => {
@@ -52,12 +49,5 @@ describe('Mi cuenta', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cerrar las demás sesiones' }));
 
     await waitFor(() => expect(logoutAll).toHaveBeenCalled());
-  });
-
-  it('en la app de escritorio avisa que necesita el servidor', () => {
-    desktop.on = true;
-    render(<Account />);
-    expect(screen.getByText(/necesita conexión con el servidor/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cambiar contraseña' })).not.toBeInTheDocument();
   });
 });

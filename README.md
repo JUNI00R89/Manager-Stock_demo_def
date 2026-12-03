@@ -344,7 +344,7 @@ Las pruebas opcionales de navegador requieren Playwright con Chromium
 las pruebas crean negocios y reservas de demostración.
 
 ```sh
-MANAGER_STOCK_E2E=1 python -m pytest backend/tests/test_hotel_browser.py backend/tests/test_hotel_local_browser.py
+MANAGER_STOCK_E2E=1 python -m pytest backend/tests/test_hotel_browser.py
 ```
 
 ## Clientes, operación y preparación fiscal

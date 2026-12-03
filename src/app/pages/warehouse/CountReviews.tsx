@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { ConfirmActionDialog } from '../../components/ConfirmActionDialog';
 import { api } from '../../services/dataService';
-import { isDesktopMode } from '../../services/desktop';
 import { useAuth } from '../../context/AuthContext';
 import { canPerformAction } from '../../security/permissions';
 import { toast } from 'sonner';
@@ -68,14 +67,13 @@ export function CountReviews() {
     setProducts(available);
   };
   useEffect(() => {
-    if (!isDesktopMode()) void load().catch(e => setError(e.message));
+    void load().catch(e => setError(e.message));
   }, []);
   useEffect(() => {
     localStorage.setItem(draftKey, JSON.stringify({ lines, notes }));
   }, [lines, notes, draftKey]);
   useEffect(() => {
     let active = true;
-    if (isDesktopMode()) return;
     const timer = setTimeout(() => {
       void api<CountProduct[]>(`/inventory/count-products?search=${encodeURIComponent(search)}`)
         .then(list => {
@@ -134,13 +132,6 @@ export function CountReviews() {
       setBusy(false);
     }
   };
-  if (isDesktopMode())
-    return (
-      <Layout>
-        <h1 className="text-2xl font-bold">Conteos con revisión</h1>
-        <p className="mt-4">Este flujo de aprobación requiere la aplicación conectada al servidor.</p>
-      </Layout>
-    );
   return (
     <Layout>
       <div className="max-w-6xl mx-auto space-y-5">

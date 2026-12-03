@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isInstalledApp } from './desktop';
+import { isInstalledApp } from './installedApp';
 
 const win = window as unknown as {
   managerStockDesktop?: { isDesktop?: boolean };
@@ -17,9 +17,8 @@ describe('isInstalledApp', () => {
     expect(isInstalledApp()).toBe(false);
   });
 
-  it('la app de escritorio es app instalada, también la conectada a la nube', () => {
+  it('la app de escritorio es app instalada', () => {
     win.managerStockDesktop = { isDesktop: true };
-    vi.stubEnv('VITE_DESKTOP_CONNECTED', '1');
     expect(isInstalledApp()).toBe(true);
   });
 

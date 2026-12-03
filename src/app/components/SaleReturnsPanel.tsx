@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { api, dataService, type SaleRecord, type PaymentPartRecord } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
 import { canPerformAction } from '../security/permissions';
-import { isDesktopMode } from '../services/desktop';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { toast } from 'sonner';
@@ -142,154 +141,146 @@ export function SaleReturnsPanel({
           <p>{new Date(r.createdAt).toLocaleString('es-CO')}</p>
         </article>
       ))}
-      {canReturn &&
-        sale.status === 'completed' &&
-        (isDesktopMode() ? (
+      {canReturn && sale.status === 'completed' && (
+        <>
           <p className="text-sm text-muted-foreground">
-            El registro de devoluciones parciales requiere la aplicación conectada al servidor.
+            Selecciona cantidades y revisa el importe antes de confirmar. Para artículos dañados o preparados, desmarca
+            la reposición. Una devolución interna deberá tener su nota crédito cuando la factura electrónica esté
+            habilitada.
           </p>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Selecciona cantidades y revisa el importe antes de confirmar. Para artículos dañados o preparados,
-              desmarca la reposición. Una devolución interna deberá tener su nota crédito cuando la factura electrónica
-              esté habilitada.
-            </p>
-            {pending ? (
-              <div className="rounded-lg border p-3 space-y-2">
-                <p>
-                  Hay una devolución por confirmar. Reintentar consulta o registra la misma operación sin duplicarla.
-                </p>
-                <Button disabled={busy} onClick={() => void submit()} className="min-h-11">
-                  Confirmar devolución pendiente
-                </Button>
-              </div>
-            ) : (
-              <>
-                {(sale.returnableServiceAmount || 0) > 0 && (
-                  <label className="block text-sm">
-                    Importe del servicio a devolver · Máximo {money(sale.returnableServiceAmount!)}
-                    <Input
-                      type="number"
-                      min="0"
-                      max={sale.returnableServiceAmount}
-                      step="0.01"
-                      value={serviceAmount}
-                      onChange={e => {
-                        setServiceAmount(e.target.value);
-                        setQuote(null);
-                      }}
-                    />
-                  </label>
-                )}
-                <fieldset disabled={busy} className="space-y-3">
-                  {sale.items
-                    .filter(i => i.id && remaining(i.id, i.quantity) > 0)
-                    .map(i => {
-                      const id = i.id!;
-                      const line = lines.find(l => l.itemId === id);
-                      return (
-                        <div className="border rounded-lg p-3 space-y-2" key={id}>
-                          <label className="block text-sm">
-                            {i.productName} · Disponibles: {remaining(id, i.quantity)}
-                            <Input
-                              aria-label={'Devolver ' + i.productName}
-                              type="number"
-                              min="0"
-                              max={remaining(id, i.quantity)}
-                              step="0.000001"
-                              value={line?.quantity || ''}
-                              placeholder="0"
-                              onChange={e => {
-                                setQuote(null);
-                                const n = Number(e.target.value);
-                                setLines(current => [
-                                  ...current.filter(l => l.itemId !== id),
-                                  ...(n > 0 ? [{ itemId: id, quantity: n, restock: line?.restock ?? true }] : []),
-                                ]);
-                              }}
-                            />
-                          </label>
-                          <label className="flex gap-2 items-center text-sm min-h-11">
-                            <input
-                              type="checkbox"
-                              checked={line?.restock ?? true}
-                              disabled={!line}
-                              onChange={e => {
-                                setQuote(null);
-                                setLines(current =>
-                                  current.map(l => (l.itemId === id ? { ...l, restock: e.target.checked } : l)),
-                                );
-                              }}
-                            />{' '}
-                            Reponer al inventario
-                          </label>
-                        </div>
-                      );
-                    })}
-                  <label className="block text-sm">
-                    Motivo
-                    <Input value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
-                  </label>
-                </fieldset>
-                <Button
-                  variant="outline"
-                  className="min-h-11"
-                  disabled={busy || (!lines.length && !(Number(serviceAmount) > 0))}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      const result = await api<Quote>(base + '/quote', {
-                        method: 'POST',
-                        body: JSON.stringify({ items: lines, serviceAmount: Number(serviceAmount || 0) }),
-                      });
-                      setQuote(result);
-                      let left = result.total;
-                      const suggested: Record<string, string> = {};
-                      Object.entries(result.availablePayments).forEach(([method, available]) => {
-                        const amount = Math.min(left, available);
-                        suggested[method] = amount.toFixed(2);
-                        left = Math.max(0, Math.round((left - amount) * 100) / 100);
-                      });
-                      setAmounts(suggested);
-                    } catch (e) {
-                      toastError(e, 'No se pudo calcular.');
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Revisar devolución
-                </Button>
-                {quote && (
-                  <div className="space-y-3">
-                    <p className="font-semibold">Total a devolver: {money(quote.total)}</p>
-                    {Object.entries(quote.availablePayments).map(([method, available]) => (
-                      <label className="block text-sm" key={method}>
-                        {methods[method]} · Máximo {money(available)}
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max={available}
-                          value={amounts[method] || ''}
-                          onChange={e => setAmounts(current => ({ ...current, [method]: e.target.value }))}
-                        />
-                      </label>
-                    ))}
-                    <Button
-                      disabled={busy || reason.trim().length < 3}
-                      className="min-h-11"
-                      onClick={() => void submit()}
-                    >
-                      Confirmar devolución
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        ))}
+          {pending ? (
+            <div className="rounded-lg border p-3 space-y-2">
+              <p>Hay una devolución por confirmar. Reintentar consulta o registra la misma operación sin duplicarla.</p>
+              <Button disabled={busy} onClick={() => void submit()} className="min-h-11">
+                Confirmar devolución pendiente
+              </Button>
+            </div>
+          ) : (
+            <>
+              {(sale.returnableServiceAmount || 0) > 0 && (
+                <label className="block text-sm">
+                  Importe del servicio a devolver · Máximo {money(sale.returnableServiceAmount!)}
+                  <Input
+                    type="number"
+                    min="0"
+                    max={sale.returnableServiceAmount}
+                    step="0.01"
+                    value={serviceAmount}
+                    onChange={e => {
+                      setServiceAmount(e.target.value);
+                      setQuote(null);
+                    }}
+                  />
+                </label>
+              )}
+              <fieldset disabled={busy} className="space-y-3">
+                {sale.items
+                  .filter(i => i.id && remaining(i.id, i.quantity) > 0)
+                  .map(i => {
+                    const id = i.id!;
+                    const line = lines.find(l => l.itemId === id);
+                    return (
+                      <div className="border rounded-lg p-3 space-y-2" key={id}>
+                        <label className="block text-sm">
+                          {i.productName} · Disponibles: {remaining(id, i.quantity)}
+                          <Input
+                            aria-label={'Devolver ' + i.productName}
+                            type="number"
+                            min="0"
+                            max={remaining(id, i.quantity)}
+                            step="0.000001"
+                            value={line?.quantity || ''}
+                            placeholder="0"
+                            onChange={e => {
+                              setQuote(null);
+                              const n = Number(e.target.value);
+                              setLines(current => [
+                                ...current.filter(l => l.itemId !== id),
+                                ...(n > 0 ? [{ itemId: id, quantity: n, restock: line?.restock ?? true }] : []),
+                              ]);
+                            }}
+                          />
+                        </label>
+                        <label className="flex gap-2 items-center text-sm min-h-11">
+                          <input
+                            type="checkbox"
+                            checked={line?.restock ?? true}
+                            disabled={!line}
+                            onChange={e => {
+                              setQuote(null);
+                              setLines(current =>
+                                current.map(l => (l.itemId === id ? { ...l, restock: e.target.checked } : l)),
+                              );
+                            }}
+                          />{' '}
+                          Reponer al inventario
+                        </label>
+                      </div>
+                    );
+                  })}
+                <label className="block text-sm">
+                  Motivo
+                  <Input value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
+                </label>
+              </fieldset>
+              <Button
+                variant="outline"
+                className="min-h-11"
+                disabled={busy || (!lines.length && !(Number(serviceAmount) > 0))}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await api<Quote>(base + '/quote', {
+                      method: 'POST',
+                      body: JSON.stringify({ items: lines, serviceAmount: Number(serviceAmount || 0) }),
+                    });
+                    setQuote(result);
+                    let left = result.total;
+                    const suggested: Record<string, string> = {};
+                    Object.entries(result.availablePayments).forEach(([method, available]) => {
+                      const amount = Math.min(left, available);
+                      suggested[method] = amount.toFixed(2);
+                      left = Math.max(0, Math.round((left - amount) * 100) / 100);
+                    });
+                    setAmounts(suggested);
+                  } catch (e) {
+                    toastError(e, 'No se pudo calcular.');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Revisar devolución
+              </Button>
+              {quote && (
+                <div className="space-y-3">
+                  <p className="font-semibold">Total a devolver: {money(quote.total)}</p>
+                  {Object.entries(quote.availablePayments).map(([method, available]) => (
+                    <label className="block text-sm" key={method}>
+                      {methods[method]} · Máximo {money(available)}
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max={available}
+                        value={amounts[method] || ''}
+                        onChange={e => setAmounts(current => ({ ...current, [method]: e.target.value }))}
+                      />
+                    </label>
+                  ))}
+                  <Button
+                    disabled={busy || reason.trim().length < 3}
+                    className="min-h-11"
+                    onClick={() => void submit()}
+                  >
+                    Confirmar devolución
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 }

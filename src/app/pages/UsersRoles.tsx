@@ -24,7 +24,6 @@ import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
 import { ConfirmActionDialog } from '../components/ConfirmActionDialog';
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
-import { isDesktopMode } from '../services/desktop';
 import { useAuth } from '../context/AuthContext';
 import {
   createBusinessUser,
@@ -233,9 +232,8 @@ export function UsersRoles() {
     }
   };
 
-  // An admin may only manage cashiers; resetting needs the server (not in the desktop demo).
-  const canResetPassword = (target: BusinessUserRecord) =>
-    !isDesktopMode() && (user?.role === 'owner' || target.role === 'cashier');
+  // An admin may only manage cashiers.
+  const canResetPassword = (target: BusinessUserRecord) => user?.role === 'owner' || target.role === 'cashier';
   const resetPassword = async (newPassword: string) => {
     if (!passwordTarget) return;
     try {

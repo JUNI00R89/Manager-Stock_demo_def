@@ -29,7 +29,6 @@ Objetivo: que la app de escritorio deje el **"Modo escritorio local"**, muestre 
 
    ```
    VITE_API_URL=https://manager-stock-api.onrender.com/api
-   VITE_DESKTOP_CONNECTED=1
    ```
 
    Si dejas la dirección de ejemplo, la compilación se detiene con un mensaje que lo explica.
@@ -37,16 +36,15 @@ Objetivo: que la app de escritorio deje el **"Modo escritorio local"**, muestre 
 2. Compila el instalador:
 
    ```powershell
-   npm run desktop:build:nube
+   npm run desktop:build
    ```
 
-3. Resultado: `release/Manager-Stock-Nube-Setup-2.0.0.exe`.
-   Usa el mismo identificador de la app local, así que al instalarlo **reemplaza** la versión local en ese PC.
-   La versión local (demo sin Internet) se sigue compilando con `npm run desktop:build`.
+3. Resultado: `release/Manager-Stock-Setup-2.0.0.exe`.
+   Desde el 3 de diciembre de 2026 ya no existe la versión de escritorio sin conexión: la app siempre trabaja contra el servidor.
 
 ## Parte 3 · Probar desde dos computadores
 
-1. Instala `Manager-Stock-Nube-Setup-2.0.0.exe` en el PC 1 y en el PC 2.
+1. Instala `Manager-Stock-Setup-2.0.0.exe` en el PC 1 y en el PC 2.
 2. En el PC 1 abre la app: arriba debe decir **"Base de datos conectada"**.
 3. Regístrate como dueño de un negocio (o entra con el superadmin) y configura el negocio.
 4. Crea un producto y haz una venta.
@@ -66,6 +64,5 @@ Objetivo: que la app de escritorio deje el **"Modo escritorio local"**, muestre 
 
 - `Dockerfile`, `.dockerignore`, `render.yaml`: servidor FastAPI en un contenedor; la base vive en `/data/manager_stock.db`.
 - `backend/main.py` → `ensure_env_superadmin()`: crea el superadmin desde `MANAGER_STOCK_SUPERADMIN_EMAIL` / `_PASSWORD` / `_NAME`; nunca lo duplica ni cambia una contraseña existente.
-- `src/app/services/desktop.ts`: con `VITE_DESKTOP_CONNECTED=1` la app de escritorio usa el servidor en vez del modo local.
 - `vite.config.ts`: la compilación `--mode nube` exige una dirección `https://…/api` real.
-- `package.json` → script `desktop:build:nube`.
+- `package.json` → `desktop` y `desktop:build` compilan con `--mode nube` (la dirección del servidor sale de `.env.nube`).
