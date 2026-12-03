@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: node scripts/test_permissions.cjs
       - run: node scripts/test_sale_metrics.cjs
+      - name: PostgreSQL schema matches the SQLite migrations
+        run: python scripts/generate_postgres_schema.py --check
       - name: API regressions on disposable databases
         run: |
           set -e
@@ -36,3 +38,23 @@ jobs:
             case "$test" in *browser*) continue ;; esac
             python "$test"
           done
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r backend/requirements.txt 'pytest>=8,<10'
+      - name: API regressions on a fresh PostgreSQL database per test
+        run: python -m pytest backend/tests -q
+        env:
+          MANAGER_STOCK_TEST_POSTGRES: postgresql://postgres:ci@localhost:5432

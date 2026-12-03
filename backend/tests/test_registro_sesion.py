@@ -25,11 +25,11 @@ def register(client: TestClient, email: str, password: str = PASSWORD, **extra):
     return client.post("/api/auth/register", json={"name": "Dueña Registro", "email": email, "password": password, **extra})
 
 
-def hours_left(token_hash_prefix_user: str) -> float:
+def hours_left(user_id: str, persistent: bool = False) -> float:
+    """Horas que le quedan a la sesión más larga del usuario de ese tipo (normal o «mantener sesión»)."""
     with connection() as conn:
-        row = conn.execute("SELECT expires_at FROM auth_sessions WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",
-                           (token_hash_prefix_user,)).fetchone()
-    return (datetime.fromisoformat(row["expires_at"]) - datetime.now(timezone.utc)).total_seconds() / 3600
+        row = conn.execute("SELECT MAX(expires_at) FROM auth_sessions WHERE user_id=? AND persistent=?", (user_id, int(persistent))).fetchone()
+    return (datetime.fromisoformat(row[0]) - datetime.now(timezone.utc)).total_seconds() / 3600
 
 
 def check_passwords(client: TestClient) -> None:
@@ -82,7 +82,7 @@ def check_sessions(client: TestClient) -> None:
 
     remembered = client.post("/api/auth/login", json={"email": "sesion@test.local", "password": PASSWORD, "remember": True})
     assert remembered.status_code == 200
-    assert 29 * 24 < hours_left(user) <= 30 * 24, "con 'mantener sesión iniciada' dura 30 días"
+    assert 29 * 24 < hours_left(user, persistent=True) <= 30 * 24, "con 'mantener sesión iniciada' dura 30 días"
 
     token = client.post("/api/auth/login", json={"email": "sesion@test.local", "password": PASSWORD}).json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}

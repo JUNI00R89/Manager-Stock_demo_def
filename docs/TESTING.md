@@ -30,6 +30,16 @@ API, así que no pueden compartir proceso). Siguen funcionando sueltos con
 .\.venv\Scripts\python.exe -m pytest -k hotel  # solo las de hotel
 ```
 
+Para correr la misma suite contra PostgreSQL (la CI lo hace en cada PR), apunta
+`MANAGER_STOCK_TEST_POSTGRES` a un servidor donde el usuario pueda crear bases:
+cada script recibe una base nueva que se borra al terminar. Los marcados con
+`# solo-sqlite` (respaldos y actualización de bases antiguas) se omiten.
+
+```powershell
+$env:MANAGER_STOCK_TEST_POSTGRES = "postgresql://postgres:clave@127.0.0.1:5432"
+.\.venv\Scripts\python.exe -m pytest
+```
+
 ## Pruebas de navegador (E2E)
 
 `test_hotel_browser.py` y `test_hotel_local_browser.py` se saltan salvo que

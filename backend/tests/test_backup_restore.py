@@ -1,3 +1,4 @@
+# solo-sqlite: con PostgreSQL los respaldos los hace el proveedor.
 """Restore drill: a backup taken from a running business can be restored and the app works on it, photos included."""
 from __future__ import annotations
 

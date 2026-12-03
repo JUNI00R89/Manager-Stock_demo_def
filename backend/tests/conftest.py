@@ -8,11 +8,16 @@ no pueden compartir un mismo proceso; por eso cada script se ejecuta como un
 
 Las pruebas de navegador (`*_browser.py`) necesitan Playwright, Chromium, Vite
 y la API en marcha; solo se ejecutan con `MANAGER_STOCK_E2E=1` (ver README).
+
+Con `MANAGER_STOCK_TEST_POSTGRES=postgresql://usuario:clave@servidor` cada script
+corre contra una base nueva de PostgreSQL en ese servidor, que se borra al terminar.
+Los scripts marcados con `# solo-sqlite` (respaldos, bases antiguas) se omiten.
 """
 from __future__ import annotations
 
 import os
 import subprocess
+from contextlib import contextmanager
 import sys
 from pathlib import Path
 
@@ -56,11 +61,17 @@ class ScriptItem(pytest.Item):
         if self.path.stem.endswith("_browser") and os.getenv("MANAGER_STOCK_E2E") != "1":
             pytest.skip("Prueba de navegador: define MANAGER_STOCK_E2E=1 con Vite y la API en marcha.")
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-        result = subprocess.run(
-            [sys.executable, str(self.path)],
-            cwd=ROOT, env=env, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=SCRIPT_TIMEOUT_SECONDS,
-        )
+        server = os.getenv("MANAGER_STOCK_TEST_POSTGRES", "").rstrip("/")
+        if server and "# solo-sqlite" in self.path.read_text(encoding="utf-8"):
+            pytest.skip("Solo SQLite: con PostgreSQL los respaldos los hace el proveedor.")
+        with _postgres_database(server, self.path.stem) as url:
+            if url:
+                env["MANAGER_STOCK_DATABASE_URL"] = url
+            result = subprocess.run(
+                [sys.executable, str(self.path)],
+                cwd=ROOT, env=env, capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=SCRIPT_TIMEOUT_SECONDS,
+            )
         if result.returncode != 0:
             raise ScriptFailed(result)
 
@@ -72,6 +83,23 @@ class ScriptItem(pytest.Item):
 
     def reportinfo(self):
         return self.path, None, f"script {self.path.name}"
+
+
+@contextmanager
+def _postgres_database(server: str, name: str):
+    if not server:
+        yield ""
+        return
+    import psycopg
+
+    database = "ms_" + name[:50]
+    with psycopg.connect(server + "/postgres", autocommit=True) as admin:
+        admin.execute(f'DROP DATABASE IF EXISTS "{database}" WITH (FORCE)')
+        admin.execute(f'CREATE DATABASE "{database}"')
+        try:
+            yield f"{server}/{database}"
+        finally:
+            admin.execute(f'DROP DATABASE IF EXISTS "{database}" WITH (FORCE)')
 
 
 class ScriptFailed(Exception):
