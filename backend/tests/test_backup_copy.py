@@ -1,3 +1,4 @@
+# solo-sqlite: con PostgreSQL los respaldos los hace el proveedor.
 """Verified backup copies: work on Windows, tolerate legacy orphan rows, survive filesystems without hard links, keep a bounded history."""
 from __future__ import annotations
 

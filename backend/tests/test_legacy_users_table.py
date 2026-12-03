@@ -1,3 +1,4 @@
+# solo-sqlite: prueba la actualización de bases SQLite antiguas.
 """The legacy `users` table (replaced by auth_users, never written) is gone from new and existing databases."""
 from __future__ import annotations
 
