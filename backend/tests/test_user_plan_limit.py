@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import os
-import sqlite3
 import sys
 import tempfile
-from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.main import app  # noqa: E402
+from backend.core.db import connection  # noqa: E402
 
 
 def run() -> None:
@@ -29,9 +28,8 @@ def run() -> None:
         full = new_user("caja1@test.local")
         assert full.status_code == 409 and "usuarios" in full.json()["detail"], "free plan: only the owner"
 
-        with closing(sqlite3.connect(DB)) as conn:
-            conn.execute("INSERT OR REPLACE INTO business_subscriptions (business_id,plan_id,status) VALUES (?,'entrepreneur','active')", (business_id,))
-            conn.commit()
+        with connection() as conn:
+            conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status) VALUES (?,'entrepreneur','active') ON CONFLICT(business_id) DO UPDATE SET plan_id=excluded.plan_id, status=excluded.status", (business_id,))
         assert new_user("caja1@test.local").status_code == 201
         assert new_user("caja1@test.local").status_code == 409, "duplicate email"
         assert new_user("caja2@test.local").status_code == 201, "a failed duplicate does not use a slot"

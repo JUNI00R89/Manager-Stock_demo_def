@@ -232,9 +232,9 @@ def main() -> int:
         os.environ["MANAGER_STOCK_DB"] = str(db_path)
 
     sys.path.insert(0, str(ROOT))
-    from backend.main import connection, hash_password  # noqa: PLC0415
+    from backend.main import connection, hash_password, prepare_database  # noqa: PLC0415
 
-    schema = (ROOT / "database" / "schema.sql").read_text(encoding="utf-8")
+    prepare_database()  # esquema completo y migraciones, en SQLite o PostgreSQL
     businesses = [
         {
             "slug": "retail", "id": "DEMO-RETAIL-001", "name": "Tienda Aurora (Demo)", "db_type": "retail", "type": "retail",
@@ -281,7 +281,6 @@ def main() -> int:
 
     created_users: dict[str, str] = {}
     with connection() as conn:
-        conn.executescript(schema)
         # SUPERADMIN is a development-only sample and is never auto-created at app startup.
         super_email = "superadmin@managerstock.test"
         super_id = "DEMO-SUPERADMIN-001"
@@ -392,7 +391,9 @@ def main() -> int:
     ]
     docs.write_text("\n".join(content), encoding="utf-8")
     print("\nUsuarios de prueba listos. Consulta docs/USUARIOS_DE_PRUEBA.md.")
-    print(f"Base de datos: {os.getenv('MANAGER_STOCK_DB', str(ROOT / 'backend' / 'data' / 'manager_stock.db'))}")
+    from backend.core.config import DB_PATH, USES_POSTGRES  # noqa: PLC0415
+
+    print("Base de datos: PostgreSQL (MANAGER_STOCK_DATABASE_URL)" if USES_POSTGRES else f"Base de datos: {DB_PATH}")
     return 0
 
 

@@ -100,6 +100,8 @@ def run():
         assert all(item['systemQuantity'] is None and item['difference'] is None for r in hidden for item in r['items'])
         assert c.post(approval, headers=counter).status_code == 403
         assert c.get('/api/products', headers=counter).status_code == 403
+        if os.getenv('MANAGER_STOCK_DATABASE_URL'):  # con PostgreSQL los respaldos los hace el proveedor
+            return
         # Verify a real restore into a separate file, then refuse overwrite.
         backup = create_backup(Path(os.environ['MANAGER_STOCK_DB']), Path(TEMP.name) / 'copies')
         restored = restore_backup(backup, Path(TEMP.name) / 'restored.db')

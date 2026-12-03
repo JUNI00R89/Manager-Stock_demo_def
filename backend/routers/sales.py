@@ -289,10 +289,10 @@ def create_sale(payload: SalePayload):
                     unit_cost += float(ingredient["cost"] or 0) * option["ingredient_quantity"] if ingredient else 0
             line = conn.execute(
                 """INSERT INTO sale_items (sale_id,product_id,product_name,sku_snapshot,quantity,unit_price,unit_cost_snapshot,discount_percent,line_total)
-                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                   VALUES (?,?,?,?,?,?,?,?,?) RETURNING id""",
                 (sale_id, item.productId, product["name"], product["sku"], item.quantity, round(float(product["price"]) + options_price(snapshot), 2), round(unit_cost, 4), item.discountPercent, line_total),
             )
-            store_snapshot(conn, "sale_item_options", "sale_item_id", line.lastrowid, snapshot)
+            store_snapshot(conn, "sale_item_options", "sale_item_id", line.fetchall()[0][0], snapshot)
         # Deduct physical stock once per product. Recipe products consume their ingredients instead of the product itself.
         for product_id, quantity in direct_requirements.items():
             product = conn.execute("SELECT * FROM products WHERE id=? AND business_id=?", (product_id, current_business_id())).fetchone()

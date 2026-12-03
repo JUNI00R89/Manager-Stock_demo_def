@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.core.config import CORS_EXTRA_ORIGINS, CORS_ORIGIN_REGEX, DB_PATH, SCHEMA_PATH
+from backend.core.config import CORS_EXTRA_ORIGINS, CORS_ORIGIN_REGEX, DB_PATH, SCHEMA_PATH, USES_POSTGRES
 from backend.core.db import connection, timestamp_iso
 from backend.core.middleware import authenticate_and_authorize
 from backend.core.schema import init_database
@@ -77,6 +77,16 @@ def prepare_database() -> None:
     import os
     from backend.backups import create_backup
     from backend.core.db import table_exists
+    if USES_POSTGRES:
+        # Base nueva: el esquema final ya traducido (scripts/generate_postgres_schema.py). Los respaldos los hace el proveedor.
+        with connection() as conn:
+            if not table_exists(conn, 'businesses'):
+                conn.executescript((SCHEMA_PATH.parent / 'postgres' / 'schema.sql').read_text(encoding='utf-8'))
+            from backend.migrations import migrate
+            migrate(conn)
+        ensure_env_superadmin()
+        run_maintenance()
+        return
     with connection() as conn:
         if table_exists(conn, 'businesses'):
             applied = {r[0] for r in conn.execute('SELECT version FROM schema_migrations')} if table_exists(conn, 'schema_migrations') else set()
@@ -121,7 +131,7 @@ async def lifespan(_app: FastAPI):
     prepare_database()
     import os
     from backend.backups import backup_worker
-    backup_task = asyncio.create_task(backup_worker(DB_PATH)) if os.getenv('MANAGER_STOCK_AUTO_BACKUP', '1') != '0' else None
+    backup_task = asyncio.create_task(backup_worker(DB_PATH)) if os.getenv('MANAGER_STOCK_AUTO_BACKUP', '1') != '0' and not USES_POSTGRES else None
     task = asyncio.create_task(maintenance_worker())
     try:
         yield

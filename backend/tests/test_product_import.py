@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import os
-import sqlite3
 import sys
 import tempfile
 from io import BytesIO
@@ -19,6 +18,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from openpyxl import Workbook  # noqa: E402
 
 from backend.main import app  # noqa: E402
+from backend.core.db import connection  # noqa: E402
 from backend.services.product_import import read_rows  # noqa: E402
 
 RETAIL = {"type": "retail", "name": "Tienda Import", "currency": "COP", "taxRate": 0,
@@ -48,13 +48,8 @@ def business_id(client: TestClient, headers: dict) -> str:
 
 
 def sql(query: str, params: tuple = ()) -> list:
-    conn = sqlite3.connect(DB)
-    try:
-        rows = conn.execute(query, params).fetchall()
-        conn.commit()
-        return rows
-    finally:
-        conn.close()  # Windows cannot delete the temp DB while a connection is open
+    with connection() as conn:
+        return conn.execute(query, params).fetchall()
 
 
 def run() -> None:

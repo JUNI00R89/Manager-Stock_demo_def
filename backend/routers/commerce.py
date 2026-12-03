@@ -88,7 +88,7 @@ def customers(search: str = Query(default='', max_length=160), include_inactive:
               limit: int = Query(default=100, ge=1, le=200), offset: int = Query(default=0, ge=0)):
     with connection() as conn:
         term = '%' + search.strip().replace('!', '!!').replace('%', '!%').replace('_', '!_') + '%'
-        rows = conn.execute("""SELECT * FROM customers WHERE business_id=? AND (active=1 OR ?)
+        rows = conn.execute("""SELECT * FROM customers WHERE business_id=? AND (active=1 OR ?=1)
           AND (name LIKE ? ESCAPE '!' OR document_number LIKE ? ESCAPE '!' OR phone LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!')
           ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?""", (current_business_id(), include_inactive, term, term, term, term, limit, offset)).fetchall()
         from backend.routers.customer_credit import credit_balance
@@ -173,7 +173,7 @@ def save_billing_profile(payload: BillingProfile):
         if payload.revision != (row['revision'] if row else 0):
             raise HTTPException(409, 'La configuración cambió. Actualiza antes de guardar.')
         conn.execute('''INSERT INTO billing_profiles(business_id,profile_json) VALUES (?,?)
-            ON CONFLICT(business_id) DO UPDATE SET profile_json=excluded.profile_json,revision=revision+1,updated_at=CURRENT_TIMESTAMP''',
+            ON CONFLICT(business_id) DO UPDATE SET profile_json=excluded.profile_json,revision=billing_profiles.revision+1,updated_at=CURRENT_TIMESTAMP''',
             (current_business_id(), payload.model_dump_json(exclude={'revision'})))
         audit(conn, 'configure', 'billing_profile', current_business_id(), {'provider': payload.provider})
         conn.commit()
