@@ -1,7 +1,10 @@
 """Ordered, atomic migrations for additions after the legacy bootstrap schema."""
 from pathlib import Path
 import hashlib
+import re
 import sqlite3
+
+from backend.core.config import USES_POSTGRES
 
 
 def migrate(conn: sqlite3.Connection) -> None:
@@ -23,6 +26,10 @@ def migrate(conn: sqlite3.Connection) -> None:
                     if sqlite3.complete_statement(statement):
                         already_present = (path.name == '003_service_checkout.sql' and statement.strip().startswith('ALTER TABLE service_appointments ADD COLUMN sale_id') and any(r[1] == 'sale_id' for r in conn.execute('PRAGMA table_info(service_appointments)')))
                         if not already_present:
+                            if USES_POSTGRES and re.search(r"\b(CREATE|ALTER)\s+TABLE\b", statement, re.IGNORECASE):
+                                from backend.core.pg import ddl
+
+                                statement = ddl(statement)  # las migraciones se escriben para SQLite
                             conn.execute(statement)
                         statement = ""
                 if statement.strip():

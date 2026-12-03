@@ -178,7 +178,7 @@ def inventory_reports(days: int = Query(default=30, ge=1, le=365), noMovementDay
             "unit": row["unit"], "quantity": round(float(row["quantity"] or 0), 6),
             "cost": round(float(row["cost"] or 0), 2), "movements": int(row["movement_count"] or 0),
         } for row in conn.execute(
-            """SELECT m.product_id, p.name AS product_name, p.sku, p.unit,
+            """SELECT p.id AS product_id, p.name AS product_name, p.sku, p.unit,
                       SUM(ABS(m.quantity_delta)) AS quantity,
                       SUM(ABS(m.quantity_delta) * m.unit_cost) AS cost,
                       COUNT(*) AS movement_count
@@ -186,7 +186,7 @@ def inventory_reports(days: int = Query(default=30, ge=1, le=365), noMovementDay
                WHERE m.business_id=? AND m.quantity_delta < 0
                  AND m.movement_type IN ('sale','recipe_consumption','consumption','waste')
                  AND m.created_at >= datetime('now', ?)
-               GROUP BY m.product_id ORDER BY quantity DESC LIMIT 50""",
+               GROUP BY p.id ORDER BY quantity DESC LIMIT 50""",
             (current_business_id(), f"-{days} days"),
         ).fetchall()]
 

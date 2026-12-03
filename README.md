@@ -38,7 +38,7 @@ La web es responsive, pero todavía no se han generado ni firmado instaladores d
 ## Tecnologías
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS y React Router.
-- Backend: FastAPI, Pydantic y SQLite.
+- Backend: FastAPI, Pydantic y SQLite (desarrollo y pruebas) o PostgreSQL (producción).
 - Pruebas de integración API: `fastapi.testclient.TestClient` sobre una base SQLite temporal.
 
 ## Requisitos
@@ -100,6 +100,10 @@ El comando se ejecuta localmente y crea una cuenta privilegiada en la base SQLit
 
 SQLite se crea automáticamente en `backend/data/manager_stock.db`. El esquema está en [`database/schema.sql`](database/schema.sql) y el diseño se describe en [`docs/BASE_DE_DATOS.md`](docs/BASE_DE_DATOS.md).
 
+**PostgreSQL (producción).** Si defines `MANAGER_STOCK_DATABASE_URL=postgresql://usuario:clave@servidor/base`, la API usa PostgreSQL en lugar de SQLite. La base debe existir y estar vacía la primera vez: al arrancar se crea el esquema de [`database/postgres/schema.sql`](database/postgres/schema.sql). Con PostgreSQL los respaldos los hace el proveedor (los respaldos automáticos de la app son solo para SQLite).
+
+SQLite sigue siendo la fuente del esquema: tras añadir una migración en `database/migrations/`, regenera el de PostgreSQL con `python scripts/generate_postgres_schema.py` (la CI falla si quedó desactualizado). Las consultas siguen escritas como en SQLite; [`backend/core/pg.py`](backend/core/pg.py) las traduce. Escribe SQL que funcione en ambas: `RETURNING id` en vez de `lastrowid`, `ON CONFLICT DO NOTHING` en vez de `INSERT OR IGNORE`, y compara enteros con `=1` en vez de usarlos como condición.
+
 La API guarda una venta, sus artículos, pagos, movimientos de inventario y auditoría dentro de una transacción. El servidor calcula los importes a partir de los precios almacenados y usa la tasa de impuesto persistida en la configuración; no confía en el `taxRate` que envía el navegador. La clave idempotente por negocio permite reconocer una operación reintentada. El detalle guarda una instantánea del nombre, SKU, precio y costo del producto al vender.
 
 El historial utiliza páginas de hasta 500 registros y la interfaz solicita más páginas hasta llegar al final. Si existían ventas de un modo local anterior, se conservan en el navegador como respaldo `manager_stock_offline_backup_v1`; no se importan automáticamente porque sus efectos sobre inventario podrían duplicarse. **Cuando hay una sesión autenticada, una caída de API no debe cambiar silenciosamente las operaciones a `localStorage`.** Espera a recuperar la conexión antes de continuar operaciones transaccionales.
@@ -142,7 +146,7 @@ npm run build                              # compilación de producción
 npm run format:check                       # formato del frontend (Prettier)
 ```
 
-Las pruebas del backend usan bases SQLite temporales; nunca modifican la base del negocio. Las 3 pruebas de navegador se omiten salvo que se defina `MANAGER_STOCK_E2E=1` con Vite y la API en marcha.
+Las pruebas del backend usan bases SQLite temporales; nunca modifican la base del negocio. Para correrlas contra PostgreSQL (una base nueva por prueba): `$env:MANAGER_STOCK_TEST_POSTGRES = "postgresql://usuario:clave@127.0.0.1:5432"` y luego `pytest`. Las 3 pruebas de navegador se omiten salvo que se defina `MANAGER_STOCK_E2E=1` con Vite y la API en marcha.
 
 Si `npm run typecheck` falla con "out of memory" en un equipo con poca RAM, ejecútalo con más memoria: en PowerShell `$env:NODE_OPTIONS="--max-old-space-size=4096"; npm run typecheck`.
 

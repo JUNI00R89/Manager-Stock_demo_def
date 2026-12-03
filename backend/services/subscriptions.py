@@ -35,7 +35,7 @@ def _parse_expiry(value: str | None) -> datetime | None:
 def subscription_for_business(conn: sqlite3.Connection, business_id: str) -> dict:
     row = conn.execute("SELECT * FROM business_subscriptions WHERE business_id=?", (business_id,)).fetchone()
     if not row:
-        conn.execute("INSERT OR IGNORE INTO business_subscriptions (business_id,plan_id,status) VALUES (?, 'free', 'active')", (business_id,))
+        conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status) VALUES (?, 'free', 'active') ON CONFLICT DO NOTHING", (business_id,))
         row = conn.execute("SELECT * FROM business_subscriptions WHERE business_id=?", (business_id,)).fetchone()
     if row["status"] in PLAN_IN_FORCE_STATES and row["expires_at"]:
         expires = _parse_expiry(row["expires_at"])
