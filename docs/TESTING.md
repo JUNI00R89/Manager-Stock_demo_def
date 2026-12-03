@@ -32,7 +32,7 @@ API, así que no pueden compartir proceso). Siguen funcionando sueltos con
 
 ## Pruebas de navegador (E2E)
 
-`test_hotel_browser.py` y `test_hotel_local_browser.py` se saltan salvo que
+`test_hotel_browser.py` se salta salvo que
 `MANAGER_STOCK_E2E=1`. Necesitan:
 
 1. Chromium de Playwright: `python -m playwright install chromium` (o `CHROMIUM_PATH` hacia otro Chromium).

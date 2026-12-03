@@ -10,7 +10,6 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Badge } from '../../components/ui/badge';
 import { dataService, type InventoryLocationRecord } from '../../services/dataService';
-import { isDesktopMode } from '../../services/desktop';
 import { fmtQty, PageTitle, StatCard, useWarehousePermissions, useWarehouseRefs } from './shared';
 
 type LocationDraft = {
@@ -45,8 +44,7 @@ export function Locations() {
   const [locationToDelete, setLocationToDelete] = useState<InventoryLocationRecord | null>(null);
   // Includes inactive locations so they can be reactivated; the shared refs (and the stats) keep only active ones.
   const [allLocations, setAllLocations] = useState<InventoryLocationRecord[]>([]);
-  // Deactivating needs the server: the desktop demo keeps locations read-only.
-  const canToggle = canEdit && !isDesktopMode();
+  const canToggle = canEdit;
 
   const load = useCallback(async () => {
     const [, all] = await Promise.all([reload(), dataService.getInventoryLocations(true)]);

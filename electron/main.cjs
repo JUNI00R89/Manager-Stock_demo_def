@@ -234,7 +234,7 @@ if (!app.requestSingleInstanceLock()) {
       createWindow();
     } catch (error) {
       const hint = error.code === 'MISSING_BUILD'
-        ? '\n\nGenera la versión de escritorio con "npm run desktop" o "npm run desktop:build".'
+        ? '\n\nGenera la versión de escritorio con "npm run desktop" o "npm run desktop:build" (usa la dirección de .env.nube).'
         : '';
       dialog.showErrorBox('Manager Stock', `${error.message}${hint}`);
       app.quit();

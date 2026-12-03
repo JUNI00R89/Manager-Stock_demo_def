@@ -1,5 +1,4 @@
 import { api } from './dataService';
-import { isDesktopMode } from './desktop';
 
 /** One choice inside a group ("Doble", "Queso"); priceDelta is added to the product price per unit. */
 export interface ProductOption {
@@ -33,16 +32,11 @@ export type OptionGroupInput = Omit<OptionGroup, 'id' | 'productIds' | 'options'
   options: (Omit<ProductOption, 'id'> & { id?: string })[];
 };
 
-const SERVER_ONLY = 'Las opciones del menú necesitan conexión con el servidor.';
-
 export async function listOptionGroups(): Promise<OptionGroup[]> {
-  // The desktop demo has no server: products simply have no options there.
-  if (isDesktopMode()) return [];
   return api<OptionGroup[]>('/product-options');
 }
 
 export async function saveOptionGroup(input: OptionGroupInput & { id?: string }): Promise<OptionGroup> {
-  if (isDesktopMode()) throw new Error(SERVER_ONLY);
   return api<OptionGroup>(input.id ? `/product-options/${encodeURIComponent(input.id)}` : '/product-options', {
     method: input.id ? 'PUT' : 'POST',
     body: JSON.stringify(input),
@@ -50,12 +44,10 @@ export async function saveOptionGroup(input: OptionGroupInput & { id?: string })
 }
 
 export async function deleteOptionGroup(id: string): Promise<void> {
-  if (isDesktopMode()) throw new Error(SERVER_ONLY);
   await api(`/product-options/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function setProductOptionGroups(productId: string, groupIds: string[]): Promise<void> {
-  if (isDesktopMode()) throw new Error(SERVER_ONLY);
   await api(`/product-options/links/${encodeURIComponent(productId)}`, {
     method: 'PUT',
     body: JSON.stringify({ groupIds }),
