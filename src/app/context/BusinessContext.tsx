@@ -315,8 +315,18 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         if (normalized) localStorage.setItem('businessConfig', JSON.stringify(normalized));
         else localStorage.removeItem('businessConfig');
       })
-      .catch(() => {
-        if (active) setConfigState(null);
+      .catch(error => {
+        if (!active) return;
+        // Sin red (fetch lanza TypeError) se usa la copia de esta sesión; se borra al entrar y al salir.
+        let saved: BusinessConfig | null = null;
+        if (error instanceof TypeError) {
+          try {
+            saved = normalizeConfig(JSON.parse(localStorage.getItem('businessConfig') || 'null'));
+          } catch {
+            saved = null;
+          }
+        }
+        setConfigState(saved);
       })
       .finally(() => {
         if (active) setLoadedUserId(user.id);
