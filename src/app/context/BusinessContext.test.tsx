@@ -4,7 +4,9 @@ import { getBusinessConfig } from '../services/dataService';
 import { BusinessProvider, DEFAULT_CONFIGS, useBusiness } from './BusinessContext';
 import { ThemeProvider } from './ThemeContext';
 
-vi.mock('./AuthContext', () => ({ useAuth: () => ({ user: { id: 'U1', role: 'cashier' } }) }));
+const cashier = { user: { id: 'U1', role: 'cashier' }, loading: false };
+let auth: { user: typeof cashier.user | null; loading: boolean } = cashier;
+vi.mock('./AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../services/dataService', () => ({ getBusinessConfig: vi.fn(), saveBusinessConfig: vi.fn() }));
 
 function Status() {
@@ -23,6 +25,7 @@ const renderProvider = () =>
 
 describe('configuración del negocio sin internet', () => {
   beforeEach(() => {
+    auth = cashier;
     localStorage.clear();
     localStorage.setItem('businessConfig', JSON.stringify({ ...DEFAULT_CONFIGS.restaurant, name: 'Sabores' }));
   });
@@ -30,6 +33,21 @@ describe('configuración del negocio sin internet', () => {
   it('sin red usa la copia guardada en el equipo en vez de mandar a configurar el negocio', async () => {
     vi.mocked(getBusinessConfig).mockRejectedValue(new TypeError('Failed to fetch'));
     renderProvider();
+    expect(await screen.findByText('configurado: Sabores')).toBeInTheDocument();
+  });
+
+  it('no borra la copia mientras la sesión todavía está cargando al abrir la app', async () => {
+    vi.mocked(getBusinessConfig).mockRejectedValue(new TypeError('Failed to fetch'));
+    auth = { user: null, loading: true };
+    const view = renderProvider();
+    auth = cashier;
+    view.rerender(
+      <ThemeProvider>
+        <BusinessProvider>
+          <Status />
+        </BusinessProvider>
+      </ThemeProvider>,
+    );
     expect(await screen.findByText('configurado: Sabores')).toBeInTheDocument();
   });
 
