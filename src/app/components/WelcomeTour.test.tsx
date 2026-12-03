@@ -24,6 +24,23 @@ describe('tutorial al entrar', () => {
     expect(screen.getByRole('dialog', { name: 'Menú' })).toBeInTheDocument();
   });
 
+  it('al dueño y al cajero les explica el punto de conexión y que sin internet se puede seguir vendiendo', async () => {
+    for (const role of ['owner', 'cashier']) {
+      localStorage.clear();
+      auth = { user: { ...owner, id: role, role } };
+      const view = render(<WelcomeTour />);
+      await screen.findByRole('dialog', { name: /Bienvenido/ });
+      while (screen.queryByRole('dialog', { name: 'Conexión' }) === null) {
+        fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+      }
+      const text = screen.getByRole('dialog', { name: 'Conexión' }).textContent || '';
+      expect(text).toMatch(/verde/i);
+      expect(text).toMatch(/rojo/i);
+      expect(text).toMatch(/seguir vendiendo/i);
+      view.unmount();
+    }
+  });
+
   it('al cajero solo le enseña a vender, sin pasos de administración', async () => {
     auth = { user: { id: 'U2', role: 'cashier' } };
     render(<WelcomeTour />);

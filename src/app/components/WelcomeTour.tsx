@@ -20,6 +20,12 @@ const WELCOME: TourStep = {
   text: 'Te mostramos lo básico en menos de un minuto. Puedes saltarlo y volver a verlo desde Mi cuenta.',
 };
 
+const CONNECTION: TourStep = {
+  title: 'Conexión',
+  text: 'Este punto muestra la conexión con el servidor: verde, todo se guarda; rojo, no hay conexión. Si se pone rojo con la caja abierta, puedes seguir vendiendo en efectivo o con pago digital: las ventas se envían solas al volver internet.',
+  target: '[data-tour="conexion"]',
+};
+
 const ACCOUNT: TourStep = {
   title: 'Tu cuenta',
   text: 'Aquí cambias tu contraseña, cierras sesiones en otros equipos y puedes repetir este tutorial.',
@@ -48,6 +54,7 @@ const OWNER_STEPS: TourStep[] = [
     text: 'Abre el punto de venta. Al empezar el día abre turno con el efectivo de la caja y al terminar ciérralo para cuadrarla.',
     target: 'button[aria-label="Abrir punto de venta"]',
   },
+  CONNECTION,
   ACCOUNT,
 ];
 
@@ -58,11 +65,7 @@ const CASHIER_STEPS: TourStep[] = [
     text: 'Aquí vendes. Antes de la primera venta abre turno con el efectivo que hay en la caja; busca o escanea el producto y cobra.',
     target: 'button[aria-label="Abrir punto de venta"]',
   },
-  {
-    title: 'Conexión',
-    text: 'Este indicador muestra si estás conectado al servidor. Si se pone amarillo, revisa el internet.',
-    target: '[data-tour="conexion"]',
-  },
+  CONNECTION,
   {
     title: 'Ventas',
     text: 'Aquí revisas las ventas que has hecho.',
