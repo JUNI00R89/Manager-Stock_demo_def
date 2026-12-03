@@ -117,6 +117,8 @@ export interface CreateSaleInput {
   payments?: PaymentPartRecord[];
   paymentProvider?: DigitalProvider | null;
   paymentReference?: string;
+  /** Hora real de una venta hecha sin conexión (la pone la cola de ventas sin conexión). */
+  offlineCreatedAt?: string;
 }
 
 export interface RecipeIngredientRecord {
@@ -1440,6 +1442,23 @@ const NO_CONNECTION = 'No hay conexión con el servidor. Revisa internet e inté
 function networkError(error: unknown): boolean {
   return error instanceof TypeError;
 }
+/** La venta no llegó (o no se pudo confirmar) por falta de conexión; reenviarla con la misma clave es seguro. */
+export class OfflineError extends Error {
+  name = 'OfflineError';
+}
+/** Última copia conocida del catálogo y de la caja abierta, para vender si se cae internet. Se borra al iniciar sesión. */
+export const OFFLINE_CACHE_KEYS = { products: 'manager_stock_offline_products', cash: 'manager_stock_offline_cash' };
+async function withOfflineCopy<T>(key: string, load: () => Promise<T>): Promise<T> {
+  try {
+    const value = await load();
+    localStorage.setItem(key, JSON.stringify(value));
+    return value;
+  } catch (error) {
+    const copy = localStorage.getItem(key);
+    if (networkError(error) && copy !== null) return JSON.parse(copy) as T;
+    throw error;
+  }
+}
 function uniqueId(prefix: string) {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 }
@@ -1457,9 +1476,8 @@ export const dataService = {
       throw error;
     }
   },
-  async getProducts(): Promise<Product[]> {
-    const data = await api<Product[]>('/products');
-    return data;
+  getProducts(): Promise<Product[]> {
+    return withOfflineCopy(OFFLINE_CACHE_KEYS.products, () => api<Product[]>('/products'));
   },
   async getProduct(id: string): Promise<Product | undefined> {
     const products = await this.getProducts();
@@ -1558,7 +1576,7 @@ export const dataService = {
       status: input.status || 'completed',
     };
     // Check the connection first: a network failure after POST is ambiguous (the sale may exist).
-    if (!(await this.apiIsAvailable())) throw new Error(NO_CONNECTION);
+    if (!(await this.apiIsAvailable())) throw new OfflineError(NO_CONNECTION);
     try {
       return await api<SaleRecord>('/sales', { method: 'POST', body: JSON.stringify(request) });
     } catch (error) {
@@ -1570,14 +1588,14 @@ export const dataService = {
           try {
             return await api<SaleRecord>('/sales', { method: 'POST', body: JSON.stringify(request) });
           } catch {
-            throw new Error(
+            throw new OfflineError(
               'No se pudo confirmar la venta por un problema de conexión. Consulta el historial antes de volver a intentarlo.',
             );
           }
         }
-        throw new Error(
-          'No se pudo confirmar si la venta quedó registrada. Consulta el historial antes de volver a intentarlo.',
-        );
+        const message =
+          'No se pudo confirmar si la venta quedó registrada. Consulta el historial antes de volver a intentarlo.';
+        throw networkError(lookupError) ? new OfflineError(message) : new Error(message);
       }
     }
   },
@@ -1585,7 +1603,7 @@ export const dataService = {
     return api<SaleRecord>(`/sales/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   },
   getCurrentCashSession(): Promise<CashSessionRecord | null> {
-    return api<CashSessionRecord | null>('/cash/sessions/current');
+    return withOfflineCopy(OFFLINE_CACHE_KEYS.cash, () => api<CashSessionRecord | null>('/cash/sessions/current'));
   },
   async openCashSession(openingAmount: number, openedBy: string): Promise<CashSessionRecord> {
     if (!Number.isFinite(openingAmount) || openingAmount < 0)
