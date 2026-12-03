@@ -17,11 +17,13 @@ const WARNING_TOAST_ID = 'session-expiry-warning';
  * Cuentas sin la versión vigente de los términos (creadas antes, o desde una app anterior):
  * el propietario los acepta una vez antes de seguir. Los empleados no: el titular de la cuenta es el dueño.
  */
+export const termsPending = (user: { role: string; termsVersion?: string | null } | null) =>
+  !isDesktopMode() && user?.role === 'owner' && user.termsVersion !== TERMS_VERSION;
+
 function TermsGate() {
   const { user, acceptTerms, logout } = useAuth();
   const [saving, setSaving] = useState(false);
-  const pending = !isDesktopMode() && user?.role === 'owner' && user.termsVersion !== TERMS_VERSION;
-  if (!pending) return null;
+  if (!termsPending(user)) return null;
 
   const accept = async () => {
     setSaving(true);
