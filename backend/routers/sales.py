@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from backend.core.config import CURRENCY, DEFAULT_TAX_RATE
 from backend.core.context import current_business_id, current_identity
 from backend.core.security import has_permission
-from backend.core.db import audit, connection, colombia_now_iso
+from backend.core.db import audit, connection, colombia_iso, colombia_now_iso
 from backend.schemas import PaymentPartPayload, SaleItemPayload, SalePayload
 from backend.services.inventory import allows_negative_stock, consume_product_stock, recipe_ingredient_usage, recipe_unit_cost, reverse_movements, validate_product_quantity
 from backend.services.sales import get_sale, get_sales
@@ -73,7 +73,8 @@ def create_sale(payload: SalePayload):
     with connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         # Fingerprint of the request as sent, before the server fills customer or cash session.
-        fingerprint = hashlib.sha256(json.dumps(payload.model_dump(), sort_keys=True, default=str).encode()).hexdigest()
+        # La hora sin conexión no cuenta: el reenvío desde la cola de un cobro que sí llegó es la misma operación.
+        fingerprint = hashlib.sha256(json.dumps(payload.model_dump(exclude={"offlineCreatedAt"}), sort_keys=True, default=str).encode()).hexdigest()
         existing = conn.execute("SELECT id,created_by,request_hash FROM sales WHERE business_id=? AND idempotency_key=?", (current_business_id(), payload.idempotencyKey)).fetchone()
         if existing:
             # A retry is the same user sending the same content; anything else must not receive that sale.
@@ -205,7 +206,8 @@ def create_sale(payload: SalePayload):
             add_option_ingredients(ingredient_requirements, snapshot, item.quantity)
 
         # Validate the combined physical requirement (direct sales + recipe ingredients) before writing anything.
-        allow_negative = allows_negative_stock(conn)
+        # Una venta sin conexión ya ocurrió: se registra aunque deje stock negativo, y se marca para revisión.
+        allow_negative = allows_negative_stock(conn) or payload.offlineCreatedAt is not None
         if not allow_negative:
             combined_requirements: dict[str, float] = {}
             for product_id, quantity in {**direct_requirements}.items():
@@ -261,7 +263,7 @@ def create_sale(payload: SalePayload):
             raise HTTPException(422, "Una venta fiada debe quedar completada.")
         from backend.routers.customer_credit import check_credit_sale
         check_credit_sale(conn, customer, credit_amount)
-        now = colombia_now_iso()
+        now = colombia_iso(payload.offlineCreatedAt) if payload.offlineCreatedAt else colombia_now_iso()
         sale_id = f"VTA-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
         conn.execute(
             """INSERT INTO sales (id,business_id,idempotency_key,customer,payment_method,currency,subtotal,line_discount,global_discount,tax_rate,tax,total,status,created_by,cash_session_id,created_at,request_hash)
@@ -321,6 +323,12 @@ def create_sale(payload: SalePayload):
             )
             conn.execute("UPDATE service_appointments SET sale_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (sale_id, booked["id"]))
         audit(conn, "create", "sale", sale_id, {"total": total, "items": len(resolved_items) + len(legacy_appointments), "taxRate": sale_tax_rate, "paymentMethod": payload.paymentMethod})
+        if payload.offlineCreatedAt:
+            touched = list(direct_requirements) + list(ingredient_requirements)
+            marks = ",".join("?" * len(touched)) or "NULL"
+            negative = [{"productId": r["id"], "name": r["name"], "stock": r["stock"]} for r in conn.execute(
+                f"SELECT id,name,stock FROM products WHERE business_id=? AND id IN ({marks}) AND stock < 0", (current_business_id(), *touched))]
+            audit(conn, "offline_sale", "sale", sale_id, {"madeAt": now, "negativeStock": negative})
         conn.commit()
         return get_sale(conn, sale_id)
 

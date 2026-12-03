@@ -52,6 +52,11 @@ def table_has_column(conn: sqlite3.Connection, table: str, column: str) -> bool:
 
 def colombia_now_iso() -> str:
     """Now in Colombia time ("...-05:00"), independent of the server's time zone, so sale dates sort consistently."""
+    return colombia_iso(datetime.now(timezone.utc))
+
+
+def colombia_iso(moment: datetime) -> str:
+    """An aware datetime in Colombia time, in the same format as colombia_now_iso."""
     from zoneinfo import ZoneInfo
 
-    return datetime.now(ZoneInfo("America/Bogota")).isoformat(timespec="seconds")
+    return moment.astimezone(ZoneInfo("America/Bogota")).isoformat(timespec="seconds")

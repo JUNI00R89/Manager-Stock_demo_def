@@ -11,7 +11,6 @@ import { canPerformAction } from '../security/permissions';
 import { toastError } from '../utils/notifications';
 import { toast } from 'sonner';
 import { CustomerCreditDialog } from '../components/CustomerCreditDialog';
-import { isDesktopMode } from '../services/desktop';
 import { formatMoney as money } from '../utils/restaurantFormat';
 import { useDesignMode } from '../context/DesignModeContext';
 import { EditorialHeader } from '../components/editorial/EditorialBlocks';
@@ -162,11 +161,9 @@ export function Customers() {
                 >
                   Historial
                 </Button>
-                {!isDesktopMode() && (
-                  <Button variant="outline" className="min-h-11" onClick={() => setCreditOf(c)}>
-                    Fiado
-                  </Button>
-                )}
+                <Button variant="outline" className="min-h-11" onClick={() => setCreditOf(c)}>
+                  Fiado
+                </Button>
               </div>
             </article>
           ))}
