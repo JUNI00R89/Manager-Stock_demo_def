@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { KeyRound, LoaderCircle, MonitorSmartphone, UserRound } from 'lucide-react';
+import { GraduationCap, KeyRound, LoaderCircle, MonitorSmartphone, UserRound } from 'lucide-react';
 import { Layout } from '../components/Layout';
+import { RESTART_TOUR_EVENT } from '../components/WelcomeTour';
 import { ConfirmActionDialog } from '../components/ConfirmActionDialog';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -80,6 +81,15 @@ export function Account() {
               {user?.email} · {roleLabel(user?.role)}
             </p>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            onClick={() => window.dispatchEvent(new Event(RESTART_TOUR_EVENT))}
+          >
+            <GraduationCap size={16} />
+            Ver el tutorial otra vez
+          </Button>
         </Card>
 
         {desktop ? (

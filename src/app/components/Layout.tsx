@@ -63,6 +63,7 @@ import { isDesktopMode } from '../services/desktop';
 import { motion, AnimatePresence } from 'motion/react';
 import { canAccessPath } from '../security/permissions';
 import { toastError } from '../utils/notifications';
+import { WelcomeTour } from './WelcomeTour';
 
 // Continuidad visual entre navegaciones: en el shell persistente (AppShell) la
 // interfaz no se vuelve a montar y el indicador guarda su posición en el estado.
@@ -674,6 +675,7 @@ function LayoutShell({ children }: LayoutProps) {
 
   return (
     <div className="app-shell flex h-screen overflow-hidden">
+      <WelcomeTour />
       <NavCustomizeDialog
         open={customizingNav}
         onClose={() => setCustomizingNav(false)}
@@ -756,6 +758,7 @@ function LayoutShell({ children }: LayoutProps) {
           </div>
 
           <div
+            data-tour="conexion"
             title={
               isDesktopMode()
                 ? 'Aplicación de escritorio: los datos demo se guardan en este equipo.'
