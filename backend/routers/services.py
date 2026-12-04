@@ -32,20 +32,6 @@ def professional_out(row: sqlite3.Row) -> dict:
             "active": bool(row["active"])}
 
 
-def outside_schedule(professional: sqlite3.Row, start_dt: datetime, end_time: str) -> bool:
-    """True when the professional has a schedule and [start, end] fits in no block of that day.
-
-    `dia` follows JavaScript getDay() (0=domingo, 1=lunes), as the agenda saves it.
-    A professional without schedule stays unrestricted, as before.
-    """
-    blocks = professional_out(professional)["availability"]
-    if not blocks:
-        return False
-    day, start = start_dt.isoweekday() % 7, start_dt.strftime("%H:%M")
-    return not any(isinstance(b, dict) and b.get("dia") == day and str(b.get("inicio", "")) <= start and end_time <= str(b.get("fin", ""))
-                   for b in blocks)
-
-
 def appointment_out(row: sqlite3.Row) -> dict:
     return {"id": row["id"], "clienteId": row["client_id"] if "client_id" in row.keys() else None,
             "clienteNombre": row["client_name"], "clienteTelefono": row["client_phone"], "clienteEmail": row["client_email"],
@@ -188,10 +174,6 @@ def create_service_appointment(payload: AppointmentPayload):
             raise HTTPException(422, "La cita no puede terminar después de la medianoche.")
         from backend.routers.scheduling import check_slot
         check_slot(conn, professional, start_dt, end_dt, "")
-        conflict = conn.execute("SELECT id FROM service_appointments WHERE business_id=? AND professional_id=? AND appointment_date=? AND status IN ('reserved','confirmed') AND start_time<? AND end_time>? LIMIT 1", (business_id,payload.professionalId,payload.appointmentDate,end_time,payload.startTime)).fetchone()
-        if conflict:
-            conn.rollback()
-            raise HTTPException(409, "El profesional ya tiene una cita en ese horario.")
         conn.execute("INSERT INTO service_appointments (id,business_id,service_id,professional_id,client_name,client_email,client_phone,service_name_snapshot,professional_name_snapshot,duration_minutes,price_snapshot,appointment_date,start_time,end_time,status,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                      (appointment_id,business_id,service["id"],professional["id"],payload.clientName,payload.clientEmail.strip(),payload.clientPhone.strip(),service["name"],professional["name"],service["duration_minutes"],service["price"],payload.appointmentDate,payload.startTime,end_time,"reserved",payload.notes.strip()))
         audit(conn, "create", "service_appointment", appointment_id, {"serviceId": service["id"], "professionalId": professional["id"]})
@@ -266,9 +248,6 @@ def edit_service_appointment(appointment_id: str, payload: AppointmentPayload):
             conn.rollback(); raise HTTPException(422, "La cita no puede terminar después de la medianoche.")
         from backend.routers.scheduling import check_slot
         check_slot(conn, professional, start_dt, end_dt, appointment_id)
-        conflict = conn.execute("SELECT id FROM service_appointments WHERE business_id=? AND professional_id=? AND appointment_date=? AND status IN ('reserved','confirmed') AND id<>? AND start_time<? AND end_time>? LIMIT 1", (business_id, payload.professionalId, payload.appointmentDate, appointment_id, end_time, payload.startTime)).fetchone()
-        if conflict:
-            conn.rollback(); raise HTTPException(409, "El profesional ya tiene una cita en ese horario.")
         conn.execute("UPDATE service_appointments SET service_id=?,professional_id=?,client_name=?,client_email=?,client_phone=?,service_name_snapshot=?,professional_name_snapshot=?,duration_minutes=?,price_snapshot=?,appointment_date=?,start_time=?,end_time=?,notes=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=?", (service["id"], professional["id"], payload.clientName, payload.clientEmail.strip(), payload.clientPhone.strip(), service["name"], professional["name"], duration, price, payload.appointmentDate, payload.startTime, end_time, payload.notes.strip(), appointment_id, business_id))
         audit(conn, "edit", "service_appointment", appointment_id, {"serviceId": service["id"], "professionalId": professional["id"], "date": payload.appointmentDate, "startTime": payload.startTime})
         row = conn.execute("SELECT * FROM service_appointments WHERE id=? AND business_id=?", (appointment_id, business_id)).fetchone()
