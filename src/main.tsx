@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './app/App.tsx';
 import './styles/index.css';
 import './styles/editorial.css';
+import { startInstallListener } from './app/services/installApp';
+
+// Antes de pintar: el aviso de instalar puede llegar apenas carga la página.
+startInstallListener();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
