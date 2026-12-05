@@ -122,6 +122,20 @@ html[data-design="editorial"] .app-header {
   -webkit-backdrop-filter: none !important;
 }
 
+html[data-design="editorial"] .app-mobile-drawer {
+  background: var(--brand-surface) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-design="editorial"] .app-mobile-drawer[data-mobile-sidebar] {
+  margin: 0 !important;
+  border: 0 !important;
+  border-right: 1px solid var(--editorial-line) !important;
+  border-radius: 0 !important;
+}
+
 html[data-design="editorial"] .app-mobile-nav {
   border-top: 1px solid var(--editorial-line) !important;
   border-radius: 0 !important;

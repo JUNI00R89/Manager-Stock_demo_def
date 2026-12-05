@@ -712,11 +712,11 @@ function LayoutShell({ children }: LayoutProps) {
               aria-modal="true"
               aria-label="Menú de navegación"
               data-mobile-sidebar="true"
-              initial={{ x: -260 }}
+              initial={{ x: -280 }}
               animate={{ x: 0 }}
-              exit={{ x: -260 }}
+              exit={{ x: -280 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="lg:hidden fixed left-0 top-0 bottom-0 w-64 bg-sidebar border-r border-sidebar-border z-50 flex flex-col"
+              className="app-mobile-drawer lg:hidden fixed left-0 top-0 bottom-0 m-3 w-64 overflow-hidden rounded-2xl border border-sidebar-border z-50 flex flex-col"
             >
               <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                 <span className="font-bold text-sm text-foreground">Menú</span>
@@ -941,7 +941,7 @@ function LayoutShell({ children }: LayoutProps) {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="lg:hidden fixed bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto bg-sidebar border-t border-sidebar-border z-50 rounded-t-2xl pb-safe"
+              className="app-mobile-drawer lg:hidden fixed bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto border-t border-sidebar-border z-50 rounded-t-2xl pb-safe"
             >
               <div className="p-4">
                 <div className="w-10 h-1 bg-border rounded-full mx-auto mb-4" />
