@@ -30,6 +30,18 @@ CREATE TABLE businesses (
   created_at TEXT NOT NULL DEFAULT ms_now()
 );
 
+CREATE TABLE request_replays (
+  business_id TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  status_code BIGINT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT ms_now(),
+  PRIMARY KEY (business_id, idempotency_key)
+);
+
 CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT ms_now());
 
 CREATE TABLE audit_log (
@@ -918,3 +930,5 @@ INSERT INTO "schema_migrations" (version, checksum) VALUES ('011_product_options
 INSERT INTO "schema_migrations" (version, checksum) VALUES ('012_drop_legacy_users.sql', 'd5904ff43a85a5123cbed4641dcedd8427d514ad5e138e949712c415e87517ac');
 
 INSERT INTO "schema_migrations" (version, checksum) VALUES ('013_session_and_terms.sql', 'd8cf2fc74894b491ef5e7f874670446a75c32f63937a5678b330ce1c7c2e223c');
+
+INSERT INTO "schema_migrations" (version, checksum) VALUES ('014_request_replays.sql', '1a3cc2f29c722d3463d487868231c4317aba0672b975a430bd7332a208425a54');
