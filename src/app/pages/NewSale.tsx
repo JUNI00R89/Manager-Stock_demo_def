@@ -8,7 +8,17 @@ import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { dataService, DIGITAL_PROVIDERS, type DigitalProvider, type PaymentMethod } from '../services/dataService';
+import {
+  dataService,
+  DIGITAL_PROVIDERS,
+  OfflineError,
+  type CreateSaleInput,
+  type DigitalProvider,
+  type PaymentMethod,
+} from '../services/dataService';
+import { canSellOffline, queueOfflineSale } from '../services/offlineSales';
+import { useAuth } from '../context/AuthContext';
+import { canPerformAction } from '../security/permissions';
 import { useBusiness } from '../context/BusinessContext';
 import type { Product } from '../utils/types';
 import { formatMoney as money } from '../utils/restaurantFormat';
@@ -20,6 +30,7 @@ type CartItem = { product: Product; quantity: number };
 export function NewSale() {
   const navigate = useNavigate();
   const { config } = useBusiness();
+  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [items, setItems] = useState<CartItem[]>([]);
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -95,20 +106,33 @@ export function NewSale() {
       return;
     }
     setSaving(true);
+    const request: CreateSaleInput = {
+      idempotencyKey: globalThis.crypto?.randomUUID?.() ?? `venta-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      ...(paymentMethod === 'credit' && creditCustomer ? { customerId: creditCustomer.id } : {}),
+      items: items.map(item => ({ productId: item.product.id, quantity: item.quantity })),
+      customer: customer.trim() || 'Cliente general',
+      paymentMethod,
+      taxRate,
+      ...(paymentMethod === 'digital'
+        ? { paymentProvider: digitalProvider || null, paymentReference: digitalReference.trim() }
+        : {}),
+    };
     try {
-      const sale = await dataService.createSale({
-        ...(paymentMethod === 'credit' && creditCustomer ? { customerId: creditCustomer.id } : {}),
-        items: items.map(item => ({ productId: item.product.id, quantity: item.quantity })),
-        customer: customer.trim() || 'Cliente general',
-        paymentMethod,
-        taxRate,
-        ...(paymentMethod === 'digital'
-          ? { paymentProvider: digitalProvider || null, paymentReference: digitalReference.trim() }
-          : {}),
-      });
+      const sale = await dataService.createSale(request);
       toast.success('Venta registrada correctamente.', { description: `${sale.id} · ${money(sale.totalPrice)}` });
       navigate(`/sales/${sale.id}`);
     } catch (error) {
+      // Sin conexión: con la caja abierta (última copia conocida) la venta se guarda aquí y se envía al volver.
+      const cash = error instanceof OfflineError ? await dataService.getCurrentCashSession().catch(() => null) : null;
+      const offline = cash?.status === 'open' ? { ...request, cashSessionId: cash.id } : null;
+      if (user && offline && canSellOffline(offline) && canPerformAction(user, 'sales.offline')) {
+        queueOfflineSale(user.id, offline, total);
+        toast.warning('Sin conexión: la venta quedó guardada en este equipo.', {
+          description: 'Se envía sola cuando vuelva internet.',
+        });
+        navigate('/sales');
+        return;
+      }
       toastError(error, 'No fue posible registrar la venta.');
     } finally {
       setSaving(false);

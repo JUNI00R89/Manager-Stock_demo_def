@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushQueuedOperations, queuedOperations, sendOrQueue, withRealIds } from './offlineQueue';
+import { flushQueuedOperations, queuedOperations, sendOrQueue, withOfflineOrders, withRealIds } from './offlineQueue';
+import { queueOfflineSale } from './offlineSales';
+import type { OrderRecord } from './dataService';
 
 const offline = () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 const reply = (status: number, body: unknown) =>
@@ -81,5 +83,37 @@ describe('operaciones hechas sin internet', () => {
     offline();
     await sendOrQueue({ label: 'Entrada', path: '/inventory/entries', method: 'POST', body: {} }, {});
     expect(queuedOperations('U2')).toHaveLength(0);
+  });
+
+  it('un pedido de mesa hecho sin red se ve en el salón con nombre y precio, y desaparece al cobrarlo', async () => {
+    localStorage.setItem('manager_stock_offline_products', JSON.stringify([{ id: 'P1', name: 'Arepa', price: 5000 }]));
+    offline();
+    await sendOrQueue(
+      {
+        label: 'Pedido mesa 3',
+        path: '/orders',
+        method: 'POST',
+        body: { channel: 'table', tableNumber: 3, items: [{ productId: 'P1', quantity: 2 }] },
+        pendingId: 'pendiente-pedido',
+      },
+      {},
+    );
+    const server = { id: 'PED-1', status: 'received', items: [] } as unknown as OrderRecord;
+    const [kept, local] = withOfflineOrders([server]);
+    expect(kept.id).toBe('PED-1');
+    expect(local).toMatchObject({ id: 'pendiente-pedido', tableNumber: 3, total: 10000 });
+    expect(local.items[0]).toMatchObject({ productName: 'Arepa', quantity: 2, unitPrice: 5000 });
+
+    queueOfflineSale(
+      'U1',
+      { items: [], orderIds: ['pendiente-pedido', 'PED-1'], idempotencyKey: 'cobro-mesa-3' },
+      10000,
+    );
+    expect(withOfflineOrders([server])).toEqual([]);
+
+    // Al volver: primero llega el pedido y el cobro sale con su id real.
+    vi.stubGlobal('fetch', reply(201, { id: 'PED-2' }));
+    await flushQueuedOperations('U1');
+    expect(withRealIds({ orderIds: ['pendiente-pedido', 'PED-1'] })).toEqual({ orderIds: ['PED-2', 'PED-1'] });
   });
 });

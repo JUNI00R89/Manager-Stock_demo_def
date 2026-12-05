@@ -25,6 +25,7 @@ import {
   type ServiceProfessionalRecord,
 } from '../../services/dataService';
 import { toast } from 'sonner';
+import { sendOrQueue } from '../../services/offlineQueue';
 import { toastError } from '../../utils/notifications';
 import { uniqueRestaurantId } from '../../utils/restaurantStorage';
 import { formatMoney as money } from '../../utils/restaurantFormat';
@@ -165,7 +166,28 @@ export function Appointments() {
   }, [load]);
   const setAppointmentStatus = async (appointment: Cita, status: ServiceAppointmentRecord['estado']) => {
     try {
-      await updateServiceAppointmentStatus(appointment.id, status);
+      // Marcar atendida se puede sin conexión; cancelar o mover citas necesita internet.
+      if (status === 'attended') {
+        const result = await sendOrQueue(
+          {
+            label: `Cita atendida: ${appointment.clienteNombre} · ${appointment.fecha} ${appointment.horaInicio}`,
+            path: `/services/appointments/${encodeURIComponent(appointment.id)}/status`,
+            method: 'PATCH',
+            body: { status },
+          },
+          {},
+        );
+        if (result.queued) {
+          setCitas(prev => prev.map(cita => (cita.id === appointment.id ? { ...cita, estado: 'atendida' } : cita)));
+          setSelectedCita(null);
+          toast.warning('Sin conexión: la cita quedó marcada en este equipo.', {
+            description: 'Se envía sola cuando vuelva internet.',
+          });
+          return;
+        }
+      } else {
+        await updateServiceAppointmentStatus(appointment.id, status);
+      }
       toast.success(status === 'attended' ? 'Cita marcada como atendida.' : 'Estado de la cita actualizado.');
       await load();
       setSelectedCita(null);

@@ -8,7 +8,13 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { dataService, type InventoryLotRecord, type InventoryMovementRecord } from '../../services/dataService';
+import {
+  dataService,
+  type InventoryLotRecord,
+  type InventoryMovementRecord,
+  type InventoryOperationRecord,
+} from '../../services/dataService';
+import { sendOrQueue } from '../../services/offlineQueue';
 import type { Product } from '../../utils/types';
 import {
   BarcodeScan,
@@ -115,15 +121,22 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
         unit: line.unit || undefined,
         lotId: line.lotId || null,
       }));
-      const operation = isWaste
-        ? await dataService.createInventoryWaste({
-            reasonCode,
-            reason: reason.trim() || wasteReason.label,
-            notes: notes.trim(),
-            items,
-          })
-        : await dataService.createInventoryExit({ exitType, reason: reason.trim(), notes: notes.trim(), items });
-      toast.success(`${isWaste ? 'Merma' : 'Salida'} ${operation.id} registrada correctamente.`);
+      const operation = await sendOrQueue(
+        {
+          label: `${isWaste ? 'Merma' : 'Salida'} de bodega: ${items.length} producto(s)`,
+          path: isWaste ? '/inventory/waste' : '/inventory/exits',
+          method: 'POST',
+          body: isWaste
+            ? { reasonCode, reason: reason.trim() || wasteReason.label, notes: notes.trim(), items }
+            : { exitType, reason: reason.trim(), notes: notes.trim(), items },
+        },
+        { items } as unknown as InventoryOperationRecord,
+      );
+      if (operation.queued)
+        toast.warning(`Sin conexión: la ${isWaste ? 'merma' : 'salida'} quedó guardada en este equipo.`, {
+          description: 'Se registra sola cuando vuelva internet; si no alcanza el stock, aparecerá como rechazada.',
+        });
+      else toast.success(`${isWaste ? 'Merma' : 'Salida'} ${operation.id} registrada correctamente.`);
       setLines([newLine()]);
       setReason('');
       setNotes('');

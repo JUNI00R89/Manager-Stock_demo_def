@@ -73,6 +73,11 @@ def run() -> None:
         # 6. Sin encabezado todo funciona como siempre.
         assert client.post("/api/customers", headers=h, json={"name": "Sin Clave"}).status_code in (200, 201)
 
+        # 7. El navegador puede enviar la clave: la verificación previa (CORS) la permite.
+        preflight = client.options("/api/customers", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST",
+                                                              "Access-Control-Request-Headers": "authorization,content-type,idempotency-key"})
+        assert preflight.status_code == 200 and "idempotency-key" in preflight.headers.get("access-control-allow-headers", "").lower(), preflight.headers
+
     print("OK: las operaciones reenviadas se aplican una sola vez.")
     TEMP.cleanup()
 
