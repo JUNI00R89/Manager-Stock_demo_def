@@ -148,6 +148,8 @@ npm run format:check                       # formato del frontend (Prettier)
 
 Las pruebas del backend usan bases SQLite temporales; nunca modifican la base del negocio. Para correrlas contra PostgreSQL (una base nueva por prueba): `$env:MANAGER_STOCK_TEST_POSTGRES = "postgresql://usuario:clave@127.0.0.1:5432"` y luego `pytest`. Las 3 pruebas de navegador se omiten salvo que se defina `MANAGER_STOCK_E2E=1` con Vite y la API en marcha.
 
+`backend/tests/test_aislamiento_negocios.py` comprueba que un negocio no pueda ver ni modificar datos de otro: recorre todas las rutas de la API con ids de los 5 negocios de demostración y exige rechazo y datos intactos. Corre sola en el CI con el resto; al agregar una ruta nueva queda cubierta sin tocar la prueba. Con `AISLAMIENTO_DETALLE=1` lista las solicitudes rechazadas con un código distinto de 403/404.
+
 Si `npm run typecheck` falla con "out of memory" en un equipo con poca RAM, ejecútalo con más memoria: en PowerShell `$env:NODE_OPTIONS="--max-old-space-size=4096"; npm run typecheck`.
 
 ## Seguridad de acceso: intentos de login y CORS
