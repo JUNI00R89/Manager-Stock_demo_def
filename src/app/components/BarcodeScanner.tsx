@@ -59,7 +59,7 @@ interface BarcodeScannerProps {
 
 // ─── Lectura de códigos ──────────────────────────────────────────────────────
 // 1) Si el navegador trae BarcodeDetector (Chrome/Edge en Android y otros) se usa: es rápido y no descarga nada.
-// 2) Si no, se carga ZXing desde internet solo cuando hace falta (no requiere instalar nada).
+// 2) Si no, se usa ZXing, que viene dentro de la app y se carga solo cuando hace falta (funciona sin internet).
 
 const NATIVE_FORMATS = [
   'ean_13',
@@ -73,30 +73,10 @@ const NATIVE_FORMATS = [
   'codabar',
   'qr_code',
 ];
-const ZXING_URLS = [
-  'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js',
-  'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js',
-];
-
 let zxingPromise: Promise<any> | null = null;
 function loadZXing(): Promise<any> {
-  const w = window as any;
-  if (w.ZXing) return Promise.resolve(w.ZXing);
   if (zxingPromise) return zxingPromise;
-  const tryLoad = (i: number): Promise<any> =>
-    new Promise((resolve, reject) => {
-      if (i >= ZXING_URLS.length) return reject(new Error('zxing-load'));
-      const s = document.createElement('script');
-      s.src = ZXING_URLS[i];
-      s.async = true;
-      s.onload = () => (w.ZXing ? resolve(w.ZXing) : reject(new Error('zxing-missing')));
-      s.onerror = () => {
-        s.remove();
-        tryLoad(i + 1).then(resolve, reject);
-      };
-      document.head.appendChild(s);
-    });
-  zxingPromise = tryLoad(0).catch(e => {
+  zxingPromise = import('@zxing/library').catch(e => {
     zxingPromise = null;
     throw e;
   });

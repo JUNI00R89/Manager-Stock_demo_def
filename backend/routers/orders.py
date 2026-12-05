@@ -93,9 +93,9 @@ def create_order(payload: OrderPayload):
         conn.execute("INSERT INTO orders (id,business_id,channel,customer,phone,address,status,notes,total,table_number,waiter) VALUES (?,?,?,?,?,?,'received',?,?,?,?)",
                      (order_id, current_business_id(), channel, payload.customer, payload.phone, payload.address, payload.notes, round(total, 2), payload.tableNumber, payload.waiter.strip()))
         for item, product, snapshot, unit_price in resolved:
-            line = conn.execute("INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES (?,?,?,?,?,?)",
+            line = conn.execute("INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES (?,?,?,?,?,?) RETURNING id",
                                 (order_id, item.productId, product["name"], item.quantity, unit_price, item.notes))
-            store_snapshot(conn, "order_item_options", "order_item_id", line.lastrowid, snapshot)
+            store_snapshot(conn, "order_item_options", "order_item_id", line.fetchall()[0][0], snapshot)
         metadata = payload.restaurantMetadata.model_dump()
         initial_status = "ready" if all(item.productId in metadata["directProductIds"] for item in payload.items) else "received"
         metadata["numero"] = conn.execute("SELECT rowid FROM orders WHERE id=?", (order_id,)).fetchone()[0]
@@ -245,9 +245,9 @@ def add_order_items(order_id: str, payload: OrderItemsPayload):
             conn.rollback()
             raise
         for item, product, snapshot, unit_price in resolved:
-            line = conn.execute("INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES (?,?,?,?,?,?)",
+            line = conn.execute("INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES (?,?,?,?,?,?) RETURNING id",
                                 (order_id, item.productId, product["name"], item.quantity, unit_price, item.notes))
-            store_snapshot(conn, "order_item_options", "order_item_id", line.lastrowid, snapshot)
+            store_snapshot(conn, "order_item_options", "order_item_id", line.fetchall()[0][0], snapshot)
         if already_consumed:
             allow_negative = allows_negative_stock(conn)
             for product_id, quantity in direct.items():

@@ -258,8 +258,22 @@
   --brand-surface: #FFFFFF;
   --brand-soft: #F26A1B14;
 }
-.bg-orange-600, .bg-orange-500 { background-color: var(--brand-primary) !important; }
-.text-orange-600, .text-orange-500, .text-orange-700 { color: var(--brand-primary) !important; }
+/* La escala naranja de Tailwind sigue el color principal del negocio (Configuración → Personalización):
+   las clases orange-* de toda la app cambian con él. Los tonos claros se mezclan con blanco y los oscuros con negro.
+   El ámbar no se toca: es el color de los avisos. */
+:root {
+  --color-orange-50: color-mix(in srgb, var(--brand-primary) 7%, white);
+  --color-orange-100: color-mix(in srgb, var(--brand-primary) 14%, white);
+  --color-orange-200: color-mix(in srgb, var(--brand-primary) 28%, white);
+  --color-orange-300: color-mix(in srgb, var(--brand-primary) 48%, white);
+  --color-orange-400: color-mix(in srgb, var(--brand-primary) 74%, white);
+  --color-orange-500: var(--brand-primary);
+  --color-orange-600: color-mix(in srgb, var(--brand-primary) 88%, black);
+  --color-orange-700: color-mix(in srgb, var(--brand-primary) 74%, black);
+  --color-orange-800: color-mix(in srgb, var(--brand-primary) 60%, black);
+  --color-orange-900: color-mix(in srgb, var(--brand-primary) 48%, black);
+  --color-orange-950: color-mix(in srgb, var(--brand-primary) 32%, black);
+}
 .border-orange-200, .border-orange-300, .border-orange-400 { border-color: color-mix(in srgb, var(--brand-primary) 25%, white) !important; }
 .bg-orange-50 { background-color: var(--brand-soft) !important; }
 .hover\\:bg-orange-700:hover, .hover\\:bg-orange-600:hover { background-color: color-mix(in srgb, var(--brand-primary) 86%, black) !important; }

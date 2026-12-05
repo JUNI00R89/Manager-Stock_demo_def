@@ -15,16 +15,16 @@
   --card-foreground: #1A1D1B;
   --popover: #FFFFFF;
   --popover-foreground: #1A1D1B;
-  --primary: #F26A1B;
+  --primary: var(--brand-primary);
   --primary-foreground: #FFFFFF;
-  --primary-hover: #D95A12;
+  --primary-hover: color-mix(in srgb, var(--brand-primary) 86%, black);
   --secondary: #F1F1EE;
   --secondary-foreground: #1A1D1B;
   --muted: #F1F1EE;
   /* Solid gray (not transparent): about 5.9:1 on white, readable in bright shops. */
   --muted-foreground: #5F6560;
   --accent: color-mix(in srgb, var(--brand-primary) 10%, transparent);
-  --accent-foreground: #7C3A12;
+  --accent-foreground: color-mix(in srgb, var(--brand-primary) 52%, black);
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
   --border: #E4E4DF;
@@ -73,9 +73,9 @@
   --card-foreground: #FFFFFF;
   --popover: rgba(17, 17, 17, 0.9);
   --popover-foreground: #FFFFFF;
-  --primary: #FF5A1F;
+  --primary: var(--brand-primary);
   --primary-foreground: #FFFFFF;
-  --primary-hover: #FF3D00;
+  --primary-hover: color-mix(in srgb, var(--brand-primary) 82%, white);
   --secondary: rgba(255, 255, 255, 0.08);
   --secondary-foreground: #FFFFFF;
   --muted: rgba(255, 255, 255, 0.05);

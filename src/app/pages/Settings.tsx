@@ -33,6 +33,7 @@ import { useDesignMode } from '../context/DesignModeContext';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
 import { ConfirmActionDialog } from '../components/ConfirmActionDialog';
+import { APPEARANCE_PRESETS } from './appearancePresets';
 
 export function Settings() {
   const navigate = useNavigate();
@@ -300,30 +301,7 @@ export function Settings() {
             </div>
           </div>
           <div className="mb-5 flex flex-wrap gap-2">
-            {[
-              { label: 'Predeterminado', theme: DEFAULT_BUSINESS_THEMES[config?.type ?? 'retail'] },
-              { label: 'Azul petróleo', theme: DEFAULT_BUSINESS_THEMES.retail },
-              { label: 'Terracota', theme: DEFAULT_BUSINESS_THEMES.restaurant },
-              { label: 'Grafito', theme: DEFAULT_BUSINESS_THEMES.warehouse },
-              { label: 'Verde servicios', theme: DEFAULT_BUSINESS_THEMES.services },
-              { label: 'Salvia hotel', theme: DEFAULT_BUSINESS_THEMES.hotel },
-              {
-                label: 'Naranja',
-                theme: {
-                  primary: '#F26A1B',
-                  secondary: '#FF8A4C',
-                  accent: '#FFC09B',
-                  background: '#F4F4F6',
-                  surface: '#FFFFFF',
-                  lightBackground: '#F4F4F6',
-                  lightSurface: '#FFFFFF',
-                  darkBackground: '#0D0D10',
-                  darkSurface: '#17171B',
-                  mode: themeDraft.mode,
-                  customized: true,
-                },
-              },
-            ].map(preset => (
+            {APPEARANCE_PRESETS.map(preset => (
               <button
                 key={preset.label}
                 type="button"

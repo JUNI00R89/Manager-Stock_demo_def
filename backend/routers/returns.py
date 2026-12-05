@@ -53,10 +53,6 @@ def return_out(conn, row):
             'payments': [dict(r) for r in conn.execute('SELECT method,amount FROM sale_return_payments WHERE return_id=? ORDER BY method', (row['id'],))]}
 
 
-def returns_for_sale(conn, sale_id):
-    return [return_out(conn, r) for r in conn.execute('SELECT * FROM sale_returns WHERE business_id=? AND sale_id=? ORDER BY created_at,id', (current_business_id(), sale_id))]
-
-
 def allocation(conn, sale):
     rows = conn.execute('SELECT * FROM sale_items WHERE sale_id=? AND product_id IS NOT NULL ORDER BY id', (sale['id'],)).fetchall()
     service = conn.execute('SELECT line_total FROM service_sale_lines WHERE sale_id=?', (sale['id'],)).fetchone()

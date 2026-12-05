@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[2]  # raíz del repositorio (backend/cor
 DB_PATH = Path(os.getenv("MANAGER_STOCK_DB", str(ROOT / "backend" / "data" / "manager_stock.db")))
 # Uploaded files live next to the database, so tests and backups follow MANAGER_STOCK_DB.
 UPLOADS_DIR = DB_PATH.parent / "uploads"
+# Producción: postgresql://usuario:clave@servidor/base. Vacío = SQLite en DB_PATH (pruebas y desarrollo local).
+DATABASE_URL = os.getenv("MANAGER_STOCK_DATABASE_URL", "").strip()
+USES_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 
 SCHEMA_PATH = ROOT / "database" / "schema.sql"

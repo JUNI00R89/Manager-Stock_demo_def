@@ -144,12 +144,12 @@ def insert_movement(
         """INSERT INTO inventory_movements
            (business_id,product_id,sale_id,order_id,operation_id,lot_id,location_id,movement_type,
             quantity_delta,stock_before,stock_after,unit_cost,note,reason,created_by,created_by_name,reference_type,reference_id)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id""",
         (current_business_id(), product_id, sale_id, order_id, operation_id, lot_id, location_id,
          movement_type, round(quantity_delta, 6), round(stock_before, 6), round(stock_after, 6),
          round(unit_cost or 0, 4), note, reason, user_id, user_name, reference_type, reference_id),
     )
-    return int(cursor.lastrowid)
+    return int(cursor.fetchall()[0][0])
 
 
 def add_product_stock(
