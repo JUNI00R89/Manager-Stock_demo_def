@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Layout } from '../components/Layout';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -24,6 +25,7 @@ import {
   type SubscriptionPlanRecord,
 } from '../services/dataService';
 import { formatMoney as money } from '../utils/restaurantFormat';
+import { asPaidPlan, forgetChosenPlan } from '../utils/chosenPlan';
 
 function formatDay(value: string) {
   return new Date(value).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -89,6 +91,19 @@ export function Subscription() {
   const [subscription, setSubscription] = useState<BusinessSubscriptionRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
+  // Plan que eligió en la página de inicio antes de registrarse (?plan=...).
+  const [params, setParams] = useSearchParams();
+  const chosenId = asPaidPlan(params.get('plan'));
+  const chosen = plans.find(plan => plan.id === chosenId);
+  const alreadyChosen =
+    !!chosen &&
+    !!subscription &&
+    (subscription.pendingPlan?.id === chosen.id ||
+      (subscription.plan.id === chosen.id && subscription.status === 'active'));
+  const forgetChosen = () => setParams({}, { replace: true });
+  useEffect(() => {
+    if (chosenId) forgetChosenPlan(); // ya llegó aquí: no volver a redirigir
+  }, [chosenId]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -109,6 +124,7 @@ export function Subscription() {
     try {
       const result = await selectSubscriptionPlan(plan.id);
       setSubscription(result);
+      if (plan.id === chosenId) forgetChosen();
       if (plan.id === 'free') toast.success('Se activó el plan Gratis.');
       else
         toast.info(
@@ -136,6 +152,34 @@ export function Subscription() {
             Manager Stock verifica el pago.
           </p>
         </header>
+        {chosen && !alreadyChosen && (
+          <Card className="rounded-2xl border-[var(--brand-primary)] p-5 shadow-lg sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Plan que elegiste</p>
+                <h2 className="text-2xl font-bold text-foreground">
+                  {chosen.name} · {money(chosen.priceCOP)} / mes
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Solicítalo para ver cómo pagarlo. Mientras se verifica el pago sigues con el plan Gratis.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+                <Button className="rounded-xl" disabled={busyPlan !== null} onClick={() => void selectPlan(chosen)}>
+                  {busyPlan === chosen.id ? (
+                    <LoaderCircle className="mr-2 animate-spin" size={16} />
+                  ) : (
+                    <CreditCard size={16} className="mr-2" />
+                  )}
+                  Solicitar {chosen.name}
+                </Button>
+                <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={forgetChosen}>
+                  Seguir con el plan Gratis por ahora
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
         {subscription && (
           <Card className="rounded-2xl border-[var(--brand-primary)]/20 bg-[var(--brand-primary)]/5 p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
