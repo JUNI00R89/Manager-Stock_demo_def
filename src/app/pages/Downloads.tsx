@@ -1,4 +1,6 @@
 import { Link } from 'react-router';
+import { installHelp, useInstallMode } from '../services/installApp';
+import { installWithNotice } from '../components/InstallApp';
 import { ArrowLeft, Download, Monitor, Smartphone, Apple, Laptop, Globe, CheckCircle2, Clock3 } from 'lucide-react';
 
 const platforms = [
@@ -50,11 +52,13 @@ export function Downloads() {
           </span>
           <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">MANAGER STOCK en tus dispositivos.</h1>
           <p className="mt-4 text-base leading-7 text-slate-600">
-            Consulta el estado de las versiones por plataforma. No publicamos enlaces de instalación hasta que cada
-            paquete exista y haya sido verificado.
+            La app web ya se puede instalar en cualquier computador, celular o tablet. Los instaladores nativos se
+            publicarán cuando cada paquete exista y haya sido verificado.
           </p>
         </header>
-        <section className="mt-9 grid gap-4 sm:grid-cols-2">
+        <WebAppCard />
+        <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">Instaladores nativos</h2>
+        <section className="mt-4 grid gap-4 sm:grid-cols-2">
           {platforms.map(platform => {
             const Icon = platform.icon;
             const available = false;
@@ -89,8 +93,8 @@ export function Downloads() {
             <div>
               <h2 className="text-xl font-semibold">Accede a la plataforma web</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-                Mientras se preparan los instaladores, puedes entrar a la versión web cuando el backend y el frontend
-                estén desplegados y disponibles.
+                También puedes usarla directo en el navegador, sin instalar nada: entra con tu cuenta desde cualquier
+                equipo.
               </p>
               <Link
                 to="/login"
@@ -102,8 +106,8 @@ export function Downloads() {
           </div>
         </section>
         <p className="mt-6 text-xs leading-5 text-slate-500">
-          Estado actual: esta página informa disponibilidad; no se ha afirmado que existan instaladores firmados o
-          publicaciones en tiendas de aplicaciones.
+          Estado actual: la app web está disponible; todavía no hay instaladores firmados ni publicaciones en tiendas de
+          aplicaciones.
         </p>
       </div>
     </main>
@@ -115,5 +119,54 @@ function ButtonPlaceholder({ available }: { available: boolean }) {
     <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-sm font-semibold text-slate-500">
       {available ? 'Descarga disponible' : 'Sin archivo de instalación'}
     </p>
+  );
+}
+
+/** La app web instalable (PWA): un clic donde el navegador lo permite; si no, los pasos de ese navegador. */
+function WebAppCard() {
+  const mode = useInstallMode();
+  const help = installHelp();
+  return (
+    <section
+      aria-labelledby="app-web-title"
+      className="mt-9 rounded-2xl border-2 border-teal-700/25 bg-white p-5 shadow-sm sm:p-7"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <span className="rounded-2xl bg-teal-50 p-3 text-teal-800">
+          <Globe size={24} />
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+          <CheckCircle2 size={13} /> Disponible
+        </span>
+      </div>
+      <h2 id="app-web-title" className="mt-4 text-2xl font-bold">
+        App web
+      </h2>
+      <p className="mt-1 text-sm font-medium text-slate-500">Windows, Mac, Linux, Android, iPhone y iPad</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+        Se instala desde el navegador en segundos: queda con su ícono, abre en su propia ventana, se actualiza sola y el
+        punto de venta sigue funcionando aunque se caiga el internet.
+      </p>
+      {mode === 'installed' ? (
+        <p className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          <CheckCircle2 size={16} /> La app ya está instalada en este equipo.
+        </p>
+      ) : mode === 'prompt' ? (
+        <button
+          type="button"
+          onClick={() => void installWithNotice()}
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-800"
+        >
+          <Download size={16} /> Instalar la app web
+        </button>
+      ) : (
+        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          <p className="font-semibold text-slate-900">
+            {help.ios ? 'Para instalarla en iPhone o iPad (desde Safari):' : 'Para instalarla en este navegador:'}
+          </p>
+          <p className="mt-1 leading-6">{help.steps}</p>
+        </div>
+      )}
+    </section>
   );
 }

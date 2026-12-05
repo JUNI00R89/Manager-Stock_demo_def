@@ -8,6 +8,7 @@ import {
   useRef,
   type Context,
 } from 'react';
+import { InstallAppButton } from './InstallApp';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { useBusiness, DEFAULT_BUSINESS_THEMES, applyTheme } from '../context/BusinessContext';
@@ -794,6 +795,8 @@ function LayoutShell({ children }: LayoutProps) {
               }`}
             />
           </div>
+
+          <InstallAppButton />
 
           {/* Empresa selector (desktop) */}
           <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-medium text-muted-foreground">

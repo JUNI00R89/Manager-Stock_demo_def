@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { InstallAppButton } from '../components/InstallApp';
 import { useNavigate, Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
@@ -200,6 +201,7 @@ export function Login() {
                 )}
               </Button>
             </form>
+            <InstallAppButton variant="login" />
             <div className="mt-6 flex gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-3.5">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
               <p className="text-xs leading-5 text-slate-600">
