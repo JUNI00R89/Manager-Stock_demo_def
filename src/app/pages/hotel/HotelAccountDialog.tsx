@@ -6,8 +6,8 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { ConfirmActionDialog } from '../../components/ConfirmActionDialog';
 import { useAuth } from '../../context/AuthContext';
+import { PENDING_ID_PREFIX, sendOrQueue } from '../../services/offlineQueue';
 import {
-  addHotelCharge,
   cancelHotelCharge,
   getHotelAccount,
   getHotelProducts,
@@ -110,11 +110,50 @@ export function HotelAccountDialog({
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(input));
       setPending(input);
-      const updated = await addHotelCharge(id, input);
-      setAccount(updated);
+      // Sin conexión el consumo se anota en la cuenta que se ve y se envía al volver internet.
+      const product = products.find(row => row.id === input.productId);
+      const charge = (product?.price ?? 0) * input.quantity;
+      const offlineAccount = account && {
+        ...account,
+        charges: [
+          ...account.charges,
+          {
+            id: PENDING_ID_PREFIX + input.idempotencyKey,
+            reservationId: id,
+            productId: input.productId,
+            productName: `${product?.name ?? 'Consumo'} (por enviar)`,
+            quantity: input.quantity,
+            unitPrice: product?.price ?? 0,
+            total: charge,
+            status: 'active' as const,
+            note: input.note ?? '',
+            createdAt: new Date().toISOString(),
+            idempotencyKey: input.idempotencyKey,
+          },
+        ],
+        consumptionTotal: account.consumptionTotal + charge,
+        total: account.total + charge,
+        balance: account.balance + charge,
+      };
+      const updated = await sendOrQueue(
+        {
+          label: `Consumo hab. ${account?.reservation.roomNumber ?? ''}: ${input.quantity} × ${product?.name ?? 'producto'}`,
+          path: `/hotel/reservations/${encodeURIComponent(id)}/charges`,
+          method: 'POST',
+          body: input,
+        },
+        (offlineAccount ?? {}) as HotelAccount,
+      );
+      if (!updated.queued || offlineAccount) setAccount(updated);
       clearPending();
       setQuantity('1');
       setNote('');
+      if (updated.queued) {
+        toast.warning('Sin conexión: el consumo quedó guardado en este equipo.', {
+          description: 'Se carga a la cuenta cuando vuelva internet.',
+        });
+        return;
+      }
       toast.success('Consumo cargado a la cuenta.');
       onSaved();
       void getHotelProducts()

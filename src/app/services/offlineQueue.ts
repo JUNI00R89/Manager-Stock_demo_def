@@ -9,7 +9,15 @@
  * Lo creado sin conexión lleva un id provisional «pendiente-…». Al enviarlo, el id real
  * se anota para que las operaciones y ventas que lo usaban lleguen con el id correcto.
  */
-import { api, dataService, NoConnectionError } from './dataService';
+import {
+  api,
+  dataService,
+  NoConnectionError,
+  OFFLINE_CACHE_KEYS,
+  type CreateOrderInput,
+  type OrderRecord,
+} from './dataService';
+import type { Product } from '../utils/types';
 import { flushOfflineSales, offlineSales } from './offlineSales';
 
 const STORAGE_KEY = 'manager_stock_offline_operations';
@@ -161,4 +169,51 @@ export function sentMessage({ operations, sales }: { operations: number; sales: 
 /** Cuánto queda por enviar de esta persona (ventas y operaciones), incluidas las rechazadas. */
 export function pendingCount(userId: string): number {
   return queuedOperations(userId).length + offlineSales(userId).length;
+}
+
+/**
+ * Pedidos de mesa vistos en este equipo sin conexión: agrega los creados sin red (aún por enviar)
+ * y quita los que ya se cobraron sin red. La cocina de otro equipo los ve cuando lleguen al servidor.
+ */
+export function withOfflineOrders(rows: OrderRecord[]): OrderRecord[] {
+  const userId = currentUserId();
+  const charged = new Set(
+    offlineSales(userId)
+      .filter(sale => !sale.error)
+      .flatMap(sale => sale.request.orderIds ?? []),
+  );
+  // Nombre y precio salen de la última copia del catálogo guardada en el equipo.
+  const catalog = read<Product[]>(OFFLINE_CACHE_KEYS.products, []);
+  const pending = queuedOperations(userId)
+    .filter(op => op.path === '/orders' && op.method === 'POST' && op.pendingId && !op.error)
+    .map((op): OrderRecord => {
+      const body = op.body as CreateOrderInput;
+      const items = body.items.map(item => {
+        const product = catalog.find(row => row.id === item.productId);
+        return {
+          productId: item.productId,
+          productName: product?.name ?? 'Producto',
+          quantity: item.quantity,
+          unitPrice: product?.price ?? 0,
+          notes: item.notes ?? '',
+        };
+      });
+      return {
+        id: op.pendingId!,
+        channel: body.channel,
+        customer: body.customer ?? '',
+        phone: body.phone ?? '',
+        address: body.address ?? '',
+        status: 'received',
+        notes: body.notes ?? '',
+        total: items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+        created_at: op.queuedAt,
+        tableId: body.tableId ?? null,
+        tableNumber: body.tableNumber ?? null,
+        waiter: body.waiter ?? '',
+        restaurantMetadata: { ...body.restaurantMetadata, pendienteDeEnvio: true },
+        items,
+      };
+    });
+  return [...rows, ...pending].filter(order => !charged.has(order.id));
 }

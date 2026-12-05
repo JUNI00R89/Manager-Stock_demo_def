@@ -199,8 +199,15 @@ export function Customers() {
                   e.preventDefault();
                   setBusy(true);
                   try {
-                    await saveCustomer(form);
+                    const saved = await saveCustomer(form);
                     setForm(null);
+                    if (saved.queued) {
+                      setCustomers(prev => [saved, ...prev]);
+                      toast.warning('Sin conexión: el cliente quedó guardado en este equipo.', {
+                        description: 'Se crea en el servidor cuando vuelva internet.',
+                      });
+                      return;
+                    }
                     await load();
                     toast.success('Cliente guardado.');
                   } catch (err) {
