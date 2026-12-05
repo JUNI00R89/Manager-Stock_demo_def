@@ -146,7 +146,10 @@ function LayoutShell({ children }: LayoutProps) {
         setDatabaseConnected(connected);
         if (connected && user) {
           const sent = await flushOfflineSales(user.id, request => dataService.createSale(request));
-          if (sent) toast.success(`Se enviaron ${sent} ${sent === 1 ? 'venta hecha' : 'ventas hechas'} sin conexión.`);
+          if (sent)
+            toast.success(
+              sent === 1 ? 'Se envió 1 venta hecha sin conexión.' : `Se enviaron ${sent} ventas hechas sin conexión.`,
+            );
         }
         if (!config?.features.inventory) {
           setLowStockCount(0);
@@ -162,11 +165,15 @@ function LayoutShell({ children }: LayoutProps) {
     void refreshDataStatus();
     const timer = window.setInterval(() => void refreshDataStatus(), 20000);
     const onOnline = () => void refreshDataStatus();
+    // Si el equipo pierde la red, el punto se pone rojo de una vez (sin esperar la próxima revisión).
+    const onOffline = () => setDatabaseConnected(false);
     window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, [config?.features.inventory, user]);
 

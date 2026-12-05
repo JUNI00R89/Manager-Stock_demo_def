@@ -25,6 +25,7 @@ import { Badge } from '../components/ui/badge';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useBusiness, type BusinessConfig } from '../context/BusinessContext';
 import { useAuth } from '../context/AuthContext';
+import { canAccessPath } from '../security/permissions';
 import {
   colombiaDateKey,
   dataService,
@@ -107,7 +108,14 @@ export function Dashboard() {
 
   useEffect(() => {
     let active = true;
-    if (config?.type !== 'hotel' || !posEnabled || !canReadSales) {
+    // El cajero no ve habitaciones: pedirlas solo daba un 403 en la consola.
+    const canSeeRooms = canAccessPath(
+      '/hotel/rooms',
+      user?.role,
+      config,
+      user?.customRoleId ? (user.permissions ?? []) : undefined,
+    );
+    if (config?.type !== 'hotel' || !posEnabled || !canReadSales || !canSeeRooms) {
       setRooms([]);
       return;
     }
@@ -121,7 +129,7 @@ export function Dashboard() {
     return () => {
       active = false;
     };
-  }, [config?.type, posEnabled, canReadSales]);
+  }, [config, posEnabled, canReadSales, user?.role, user?.customRoleId, user?.permissions]);
 
   useEffect(() => {
     let active = true;

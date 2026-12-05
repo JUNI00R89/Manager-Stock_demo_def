@@ -85,14 +85,20 @@ export class SharedPedidosRepository implements PedidosRepository {
     const unsub = this.legacy.suscribirse(scope, () => {
       void refresh();
     });
-    const timer = window.setInterval(refresh, 2000);
+    // Con la pantalla oculta (celular en el bolsillo, otra pestaña) no se consulta; al volver se pone al día.
+    const tick = () => {
+      if (!document.hidden) void refresh();
+    };
+    const timer = window.setInterval(tick, 2000);
     window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', tick);
     void refresh();
     return () => {
       active = false;
       clearInterval(timer);
       unsub();
       window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', tick);
     };
   }
 
