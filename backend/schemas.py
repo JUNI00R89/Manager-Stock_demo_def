@@ -242,8 +242,11 @@ class SalePayload(BaseModel):
     def offline_rules(self):
         if self.offlineCreatedAt is None:
             return self
-        if self.paymentMethod not in ("cash", "digital") or self.payments or self.orderIds or self.appointmentIds or self.appointmentId:
-            raise ValueError("Sin conexión solo se aceptan ventas del punto de venta en efectivo o con pago digital.")
+        # El fiado necesita revisar el cupo del cliente en el servidor; lo demás ya se cobró en el momento.
+        if self.paymentMethod == "credit" or any(part.method == "credit" for part in self.payments):
+            raise ValueError("El fiado necesita internet: el cupo del cliente se revisa en el servidor.")
+        if self.appointmentIds or self.appointmentId:
+            raise ValueError("Sin conexión no se cobran citas; solo ventas del punto de venta.")
         if not self.cashSessionId:
             raise ValueError("Una venta sin conexión necesita la caja que estaba abierta.")
         made_at = self.offlineCreatedAt if self.offlineCreatedAt.tzinfo else self.offlineCreatedAt.replace(tzinfo=timezone.utc)

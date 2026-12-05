@@ -188,6 +188,7 @@ export function canPerformAction(user: AuthUser | null | undefined, permission: 
       'catalog.view',
       'sales.view',
       'sales.create',
+      'sales.offline',
       'orders.view',
       'orders.manage',
       'cash.view',

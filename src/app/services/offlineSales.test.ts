@@ -15,13 +15,23 @@ const httpError = (status: number, message: string) => Object.assign(new Error(m
 describe('ventas sin conexión', () => {
   beforeEach(() => localStorage.clear());
 
-  it('solo acepta efectivo o pago digital del POS con caja abierta', () => {
+  it('acepta todo lo que se cobra en el momento, con caja abierta; el fiado no', () => {
     expect(canSellOffline(sale('k1'))).toBe(true);
     expect(canSellOffline(sale('k2', { paymentMethod: 'digital', paymentProvider: 'nequi' }))).toBe(true);
+    expect(canSellOffline(sale('k4', { paymentMethod: 'card' }))).toBe(true);
+    const cashAndCard = [
+      { method: 'cash', amount: 1000 },
+      { method: 'card', amount: 2000 },
+    ] as const;
+    expect(canSellOffline(sale('k7', { paymentMethod: 'split', payments: [...cashAndCard] }))).toBe(true);
     expect(canSellOffline(sale('k3', { paymentMethod: 'credit' }))).toBe(false);
-    expect(canSellOffline(sale('k4', { paymentMethod: 'card' }))).toBe(false);
+    const withCredit = [
+      { method: 'cash', amount: 1000 },
+      { method: 'credit', amount: 2000 },
+    ] as const;
+    expect(canSellOffline(sale('k8', { paymentMethod: 'split', payments: [...withCredit] }))).toBe(false);
     expect(canSellOffline(sale('k5', { cashSessionId: null }))).toBe(false);
-    expect(canSellOffline(sale('k6', { orderIds: ['PED-1'] }))).toBe(false);
+    expect(canSellOffline(sale('k6', { appointmentIds: ['CITA-1'] }))).toBe(false);
   });
 
   it('guarda la venta con su hora y la clave original, separada por usuario', () => {
