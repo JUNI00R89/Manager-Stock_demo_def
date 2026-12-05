@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { clearSessionExpiry } from '../utils/sessionExpiry';
 import { authService, OFFLINE_CACHE_KEYS, type AuthUser } from '../services/dataService';
+import { clearSavedReads } from '../services/savedReads';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -96,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem('businessConfig');
     clearOfflineCopies();
+    void clearSavedReads();
     clearSessionExpiry();
     setUser(null);
   };
