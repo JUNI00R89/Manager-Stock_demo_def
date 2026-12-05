@@ -120,7 +120,7 @@ DELEGABLE_PERMISSIONS = {
     "inventory.view", "inventory.edit", "inventory.entry", "inventory.adjust",
     "inventory.delete", "inventory.negative", "purchases.approve",
     "suppliers.view", "suppliers.manage",
-    "sales.view", "sales.create", "sales.cancel", "cash.view", "cash.manage",
+    "sales.view", "sales.create", "sales.offline", "sales.cancel", "cash.view", "cash.manage",
     "orders.view", "orders.manage", "reports.view", "activity.view",
     "hotel.view", "hotel.manage", "services.view", "services.manage",
 }
@@ -147,6 +147,14 @@ def has_permission(permission: str) -> bool:
     if identity["role"] in {"owner", "business_admin"}:
         return True
     return permission in custom_permissions(identity)
+
+
+def can_sell_offline() -> bool:
+    """Vender sin conexión: el cajero estándar sí; un rol personalizado solo con el permiso «sales.offline»."""
+    identity = current_identity()
+    if identity.get("custom_role_id"):
+        return "sales.offline" in custom_permissions(identity)
+    return identity["role"] in {"owner", "business_admin", "cashier"}
 
 
 def session_lifetime(persistent: bool) -> timedelta:

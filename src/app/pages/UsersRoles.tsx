@@ -59,6 +59,7 @@ const PERMISSIONS = [
   { key: 'suppliers.manage', label: 'Crear o modificar proveedores', group: 'Proveedores' },
   { key: 'sales.view', label: 'Consultar ventas', group: 'Ventas y caja' },
   { key: 'sales.create', label: 'Registrar ventas', group: 'Ventas y caja' },
+  { key: 'sales.offline', label: 'Vender sin conexión (se envía al volver internet)', group: 'Ventas y caja' },
   { key: 'sales.cancel', label: 'Anular ventas', group: 'Ventas y caja' },
   { key: 'cash.view', label: 'Consultar caja y turnos', group: 'Ventas y caja' },
   { key: 'cash.manage', label: 'Abrir o cerrar turnos de caja', group: 'Ventas y caja' },
@@ -463,6 +464,7 @@ export function UsersRoles() {
                                       'billing.manage': ['billing.view', 'customers.view'],
                                       'sales.create': ['sales.view', 'catalog.view', 'cash.view', 'cash.manage'],
                                       'sales.cancel': ['sales.view'],
+                                      'sales.offline': ['sales.create'],
                                       'orders.manage': ['orders.view'],
                                       'reports.view': ['sales.view', 'catalog.view'],
                                     };
@@ -490,6 +492,7 @@ export function UsersRoles() {
                                       'billing.manage': ['billing.view', 'customers.view'],
                                       'sales.create': ['sales.view', 'catalog.view', 'cash.view', 'cash.manage'],
                                       'sales.cancel': ['sales.view'],
+                                      'sales.offline': ['sales.create'],
                                       'orders.manage': ['orders.view'],
                                       'reports.view': ['sales.view', 'catalog.view'],
                                     };
