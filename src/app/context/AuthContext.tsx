@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { clearSessionExpiry } from '../utils/sessionExpiry';
-import { authService, type AuthUser } from '../services/dataService';
+import { authService, OFFLINE_CACHE_KEYS, type AuthUser } from '../services/dataService';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -15,6 +15,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const TOKEN_KEY = 'manager_stock_auth_token';
+// Copia del usuario para no cerrar la sesión si la app abre sin internet (el POS puede vender sin conexión).
+const USER_KEY = 'manager_stock_auth_user';
+const clearOfflineCopies = () => {
+  localStorage.removeItem(USER_KEY);
+  Object.values(OFFLINE_CACHE_KEYS).forEach(key => localStorage.removeItem(key));
+};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -30,10 +36,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authService
       .me()
       .then(currentUser => {
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         if (active) setUser(currentUser);
       })
-      .catch(() => {
+      .catch(error => {
+        const cached = localStorage.getItem(USER_KEY);
+        if (error instanceof TypeError && cached) {
+          if (active) setUser(JSON.parse(cached) as AuthUser);
+          return;
+        }
         localStorage.removeItem(TOKEN_KEY);
+        clearOfflineCopies();
         if (active) setUser(null);
       })
       .finally(() => {
@@ -46,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const establishSession = (token: string, nextUser: AuthUser) => {
     localStorage.setItem(TOKEN_KEY, token);
+    clearOfflineCopies();
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
     setUser(nextUser);
     // Never reuse another account's locally cached business configuration.
     localStorage.removeItem('businessConfig');
@@ -80,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void authService.logout().catch(() => undefined);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem('businessConfig');
+    clearOfflineCopies();
     clearSessionExpiry();
     setUser(null);
   };

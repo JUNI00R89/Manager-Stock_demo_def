@@ -39,7 +39,7 @@ def create_supplier(payload: SupplierPayload):
         for product_id in set(payload.products):
             exists = conn.execute("SELECT id FROM products WHERE id=? AND business_id=? AND active=1", (product_id, current_business_id())).fetchone()
             if exists:
-                conn.execute("INSERT OR IGNORE INTO supplier_products (supplier_id,product_id) VALUES (?,?)", (supplier_id, product_id))
+                conn.execute("INSERT INTO supplier_products (supplier_id,product_id) VALUES (?,?) ON CONFLICT DO NOTHING", (supplier_id, product_id))
         audit(conn, "create", "supplier", supplier_id)
         conn.commit()
         return next(x for x in list_suppliers() if x["id"] == supplier_id)
@@ -58,7 +58,7 @@ def update_supplier(supplier_id: str, payload: SupplierPayload):
         conn.execute("DELETE FROM supplier_products WHERE supplier_id=?", (supplier_id,))
         for product_id in set(payload.products):
             if conn.execute("SELECT id FROM products WHERE id=? AND business_id=? AND active=1", (product_id, business_id)).fetchone():
-                conn.execute("INSERT OR IGNORE INTO supplier_products (supplier_id,product_id) VALUES (?,?)", (supplier_id, product_id))
+                conn.execute("INSERT INTO supplier_products (supplier_id,product_id) VALUES (?,?) ON CONFLICT DO NOTHING", (supplier_id, product_id))
         audit(conn, "update", "supplier", supplier_id)
         conn.commit()
         return next(x for x in list_suppliers() if x["id"] == supplier_id)

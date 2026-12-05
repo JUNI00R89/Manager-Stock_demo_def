@@ -1,5 +1,10 @@
 # App de escritorio · estado del trabajo
 
+> **Actualización 03-12-2026:** el equipo escogió la opción A (web como producto principal, PostgreSQL en la nube).
+> El modo de escritorio sin conexión se eliminó: `src/app/services/desktop.ts`, `public/desktop-seed.json` y
+> `scripts/generate_desktop_seed.py` ya no existen. La app de escritorio sigue existiendo, pero siempre trabaja
+> contra el servidor (`npm run desktop:build` compila con `.env.nube`). Lo que sigue en este documento es historia.
+
 **Fecha:** 22 de octubre de 2026  
 **Objetivo:** convertir Manager Stock en una app de escritorio instalable, **sin FastAPI**, con credenciales demo embebidas y datos locales.
 

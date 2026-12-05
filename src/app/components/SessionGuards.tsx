@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/dataService';
-import { isDesktopMode } from '../services/desktop';
 import { TERMS_VERSION } from '../utils/legal';
 import { toastError } from '../utils/notifications';
 import { SESSION_EXPIRY_EVENT, sessionExpiry } from '../utils/sessionExpiry';
@@ -17,11 +16,13 @@ const WARNING_TOAST_ID = 'session-expiry-warning';
  * Cuentas sin la versión vigente de los términos (creadas antes, o desde una app anterior):
  * el propietario los acepta una vez antes de seguir. Los empleados no: el titular de la cuenta es el dueño.
  */
+export const termsPending = (user: { role: string; termsVersion?: string | null } | null) =>
+  user?.role === 'owner' && user.termsVersion !== TERMS_VERSION;
+
 function TermsGate() {
   const { user, acceptTerms, logout } = useAuth();
   const [saving, setSaving] = useState(false);
-  const pending = !isDesktopMode() && user?.role === 'owner' && user.termsVersion !== TERMS_VERSION;
-  if (!pending) return null;
+  if (!termsPending(user)) return null;
 
   const accept = async () => {
     setSaving(true);
@@ -85,7 +86,7 @@ function SessionExpiryNotice() {
 
   useEffect(() => {
     toast.dismiss(WARNING_TOAST_ID);
-    if (!userId || !expiresAt || isDesktopMode()) return;
+    if (!userId || !expiresAt) return;
     const warnIn = expiresAt - WARNING_MINUTES * 60_000 - Date.now();
     const closeIn = expiresAt - Date.now();
     const warn = window.setTimeout(

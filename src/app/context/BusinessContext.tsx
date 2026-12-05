@@ -268,7 +268,7 @@ function normalizeConfig(value: unknown): BusinessConfig | null {
 }
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { setTheme } = useTheme();
   const [config, setConfigState] = useState<BusinessConfig | null>(null);
   // Identifica para qué usuario ya terminó la carga de configuración. Así los
@@ -298,6 +298,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    // Mientras la sesión carga no hay usuario todavía: borrar aquí perdería la copia que se usa sin internet.
+    if (authLoading) return;
     if (!user || user.role === 'superadmin') {
       setConfigState(null);
       localStorage.removeItem('businessConfig');
@@ -315,8 +317,18 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         if (normalized) localStorage.setItem('businessConfig', JSON.stringify(normalized));
         else localStorage.removeItem('businessConfig');
       })
-      .catch(() => {
-        if (active) setConfigState(null);
+      .catch(error => {
+        if (!active) return;
+        // Sin red (fetch lanza TypeError) se usa la copia de esta sesión; se borra al entrar y al salir.
+        let saved: BusinessConfig | null = null;
+        if (error instanceof TypeError) {
+          try {
+            saved = normalizeConfig(JSON.parse(localStorage.getItem('businessConfig') || 'null'));
+          } catch {
+            saved = null;
+          }
+        }
+        setConfigState(saved);
       })
       .finally(() => {
         if (active) setLoadedUserId(user.id);
@@ -324,7 +336,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, authLoading]);
 
   const setConfig = async (nextConfig: BusinessConfig | null) => {
     if (nextConfig === null) {

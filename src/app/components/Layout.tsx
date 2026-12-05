@@ -21,7 +21,6 @@ import {
   LogOut,
   Bell,
   UserRound,
-  Database,
   Barcode,
   Truck,
   Store,
@@ -59,10 +58,12 @@ import {
 import { NavCustomizeDialog, ALWAYS_VISIBLE_NAV } from './NavCustomizeDialog';
 
 import { dataService } from '../services/dataService';
-import { isDesktopMode } from '../services/desktop';
+import { flushOfflineSales } from '../services/offlineSales';
+import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { canAccessPath } from '../security/permissions';
 import { toastError } from '../utils/notifications';
+import { WelcomeTour } from './WelcomeTour';
 
 // Continuidad visual entre navegaciones: en el shell persistente (AppShell) la
 // interfaz no se vuelve a montar y el indicador guarda su posición en el estado.
@@ -142,6 +143,10 @@ function LayoutShell({ children }: LayoutProps) {
         const connected = await dataService.apiIsAvailable();
         if (!active) return;
         setDatabaseConnected(connected);
+        if (connected && user) {
+          const sent = await flushOfflineSales(user.id, request => dataService.createSale(request));
+          if (sent) toast.success(`Se enviaron ${sent} ${sent === 1 ? 'venta hecha' : 'ventas hechas'} sin conexión.`);
+        }
         if (!config?.features.inventory) {
           setLowStockCount(0);
           return;
@@ -155,11 +160,14 @@ function LayoutShell({ children }: LayoutProps) {
     };
     void refreshDataStatus();
     const timer = window.setInterval(() => void refreshDataStatus(), 20000);
+    const onOnline = () => void refreshDataStatus();
+    window.addEventListener('online', onOnline);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('online', onOnline);
     };
-  }, [config?.features.inventory]);
+  }, [config?.features.inventory, user]);
 
   useEffect(() => {
     setMobileSidebarOpen(false);
@@ -674,6 +682,7 @@ function LayoutShell({ children }: LayoutProps) {
 
   return (
     <div className="app-shell flex h-screen overflow-hidden">
+      <WelcomeTour />
       <NavCustomizeDialog
         open={customizingNav}
         onClose={() => setCustomizingNav(false)}
@@ -755,24 +764,35 @@ function LayoutShell({ children }: LayoutProps) {
             </p>
           </div>
 
+          {/* Punto de conexión: verde conectado, rojo sin conexión, gris mientras se verifica. */}
           <div
-            title={
-              isDesktopMode()
-                ? 'Aplicación de escritorio: los datos demo se guardan en este equipo.'
+            data-tour="conexion"
+            role="status"
+            aria-label={
+              databaseConnected === null
+                ? 'Verificando la conexión'
                 : databaseConnected
-                  ? 'Las operaciones del servidor se guardan en SQLite.'
-                  : 'No hay conexión con la API. Las operaciones que requieren el servidor pueden fallar; no continúes ventas hasta recuperar la conexión.'
+                  ? 'Conectado al servidor'
+                  : 'Sin conexión con el servidor'
             }
-            className={`hidden sm:flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold ${databaseConnected ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
+            title={
+              databaseConnected === null
+                ? 'Verificando la conexión…'
+                : databaseConnected
+                  ? 'Conectado: las operaciones se guardan en el servidor.'
+                  : 'Sin conexión con el servidor. En el punto de venta puedes seguir vendiendo en efectivo o con pago digital: las ventas se envían al volver la conexión.'
+            }
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
           >
-            <Database size={13} />
-            {databaseConnected === null
-              ? 'Verificando datos…'
-              : databaseConnected
-                ? 'Base de datos conectada'
-                : isDesktopMode()
-                  ? 'Modo escritorio local'
-                  : 'Modo local de prueba'}
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                databaseConnected === null
+                  ? 'bg-gray-400'
+                  : databaseConnected
+                    ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]'
+                    : 'bg-red-500 shadow-[0_0_0_3px_rgba(239,68,68,0.25)]'
+              }`}
+            />
           </div>
 
           {/* Empresa selector (desktop) */}
