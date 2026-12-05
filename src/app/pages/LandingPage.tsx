@@ -61,19 +61,31 @@ const businessTypes = [
 export function LandingPage() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [publicPlans, setPublicPlans] = useState<SubscriptionPlanRecord[]>([]);
+  const [plansState, setPlansState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [plansAttempt, setPlansAttempt] = useState(0);
   useEffect(() => {
+    // El servidor puede estar despertando (tarda hasta un minuto): se reintenta antes de rendirse.
     let active = true;
-    getSubscriptionPlans()
-      .then(rows => {
-        if (active) setPublicPlans(rows);
-      })
-      .catch(() => {
-        if (active) setPublicPlans([]);
-      });
+    let timer: number | undefined;
+    const load = (tries: number) =>
+      getSubscriptionPlans()
+        .then(rows => {
+          if (!active) return;
+          setPublicPlans(rows);
+          setPlansState('ready');
+        })
+        .catch(() => {
+          if (!active) return;
+          if (tries > 1) timer = window.setTimeout(() => void load(tries - 1), 8000);
+          else setPlansState('error');
+        });
+    setPlansState('loading');
+    void load(6);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, []);
+  }, [plansAttempt]);
   const slides = [
     {
       title: 'Inventario bajo control',
@@ -411,17 +423,33 @@ export function LandingPage() {
                   </li>
                 </ul>
                 <Link
-                  to="/login"
+                  to={`/register?plan=${plan.id}`}
                   className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:brightness-95"
                 >
-                  Consultar plan <ArrowRight size={16} />
+                  {plan.priceCOP === 0 ? 'Empezar gratis' : `Elegir ${plan.name}`} <ArrowRight size={16} />
                 </Link>
               </article>
             ))}
           </div>
         ) : (
-          <div className="mx-auto mt-8 max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
-            Los planes se cargarán cuando el backend esté disponible.
+          <div
+            role="status"
+            className="mx-auto mt-8 max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600"
+          >
+            {plansState === 'error' ? (
+              <>
+                No pudimos conectar con el servidor para mostrar los planes.
+                <button
+                  type="button"
+                  onClick={() => setPlansAttempt(n => n + 1)}
+                  className="mt-3 block w-full rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Reintentar
+                </button>
+              </>
+            ) : (
+              'Conectando con el servidor… la primera vez puede tardar hasta un minuto.'
+            )}
           </div>
         )}
       </section>

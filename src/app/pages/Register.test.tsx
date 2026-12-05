@@ -7,10 +7,11 @@ const registerMock = vi.fn();
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ register: registerMock }) }));
 
 import { Register } from './Register';
+import { chosenPlan } from '../utils/chosenPlan';
 
-const renderPage = () =>
+const renderPage = (url = '/register') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <Register />
     </MemoryRouter>,
   );
@@ -52,5 +53,21 @@ describe('Register', () => {
     await user.click(screen.getByRole('button', { name: 'Crear Cuenta' }));
 
     expect(registerMock).toHaveBeenCalledWith('duena@tienda.co', 'PruebaSegura123!', 'Dueña Tienda', true);
+  });
+
+  it('recuerda el plan elegido en la página de inicio para pagarlo después', async () => {
+    registerMock.mockResolvedValue({ id: 'U1' });
+    const user = userEvent.setup();
+    renderPage('/register?plan=business');
+
+    expect(screen.getByText('Negocio')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nombre Completo'), 'Dueña Tienda');
+    await user.type(screen.getByLabelText('Correo Electrónico'), 'duena@tienda.co');
+    await user.type(screen.getByLabelText('Contraseña'), 'PruebaSegura123!');
+    await user.type(screen.getByLabelText('Confirmar Contraseña'), 'PruebaSegura123!');
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Crear Cuenta' }));
+
+    expect(chosenPlan()).toBe('business');
   });
 });
