@@ -81,6 +81,11 @@
       "vite": "6.3.5"
     }
   },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
+  },
   "build": {
     "appId": "com.managerstock.app",
     "productName": "Manager Stock",
