@@ -80,15 +80,6 @@ export function Account() {
               {user?.email} · {roleLabel(user?.role)}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto"
-            onClick={() => window.dispatchEvent(new Event(RESTART_TOUR_EVENT))}
-          >
-            <GraduationCap size={16} />
-            Ver el tutorial otra vez
-          </Button>
         </Card>
 
         <InstallAppCard />
@@ -166,6 +157,18 @@ export function Account() {
             </div>
           </Card>
         </>
+
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => window.dispatchEvent(new Event(RESTART_TOUR_EVENT))}
+          >
+            <GraduationCap size={16} />
+            Ver el tutorial otra vez
+          </Button>
+        </div>
       </div>
       <ConfirmActionDialog
         open={confirmLogoutAll}
