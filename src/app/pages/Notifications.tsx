@@ -10,6 +10,7 @@ import { Badge } from '../components/ui/badge';
 import { dataService, type SaleRecord } from '../services/dataService';
 import type { Product } from '../utils/types';
 import { useAuth } from '../context/AuthContext';
+import { useBusiness } from '../context/BusinessContext';
 import { formatMoney as money } from '../utils/restaurantFormat';
 
 type NotificationType = 'low_stock' | 'sale';
@@ -50,7 +51,10 @@ export function Notifications() {
   const userId = user?.id ?? 'anonymous-preview';
   const isCustomRole = Boolean(user?.customRoleId);
   const canReadCatalog = !isCustomRole || Boolean(user?.permissions?.includes('catalog.view'));
-  const canReadSales = !isCustomRole || Boolean(user?.permissions?.includes('sales.view'));
+  const { config } = useBusiness();
+  // Sin punto de venta (p. ej. bodega) no hay ventas: pedirlas da 403 y ocultaba también las alertas de stock.
+  const canReadSales =
+    Boolean(config?.features.pos) && (!isCustomRole || Boolean(user?.permissions?.includes('sales.view')));
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [loading, setLoading] = useState(true);

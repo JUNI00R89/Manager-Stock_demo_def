@@ -159,7 +159,10 @@ export function POS() {
   const sendQueued = async () => {
     if (!user) return;
     const sent = await flushOfflineSales(user.id, request => dataService.createSale(request));
-    if (sent) toast.success(`Se enviaron ${sent} ${sent === 1 ? 'venta hecha' : 'ventas hechas'} sin conexión.`);
+    if (sent)
+      toast.success(
+        sent === 1 ? 'Se envió 1 venta hecha sin conexión.' : `Se enviaron ${sent} ventas hechas sin conexión.`,
+      );
     else if (offlineSales(user.id).some(sale => !sale.error)) toast.error('Todavía no hay conexión con el servidor.');
   };
   const [savingSession, setSavingSession] = useState(false);

@@ -28,7 +28,7 @@ const CONNECTION: TourStep = {
 
 const ACCOUNT: TourStep = {
   title: 'Tu cuenta',
-  text: 'Aquí cambias tu contraseña, cierras sesiones en otros equipos y puedes repetir este tutorial.',
+  text: 'Aquí cambias tu contraseña, cierras sesiones en otros equipos, instalas la aplicación en este equipo y puedes repetir este tutorial.',
   target: 'button[aria-label="Mi cuenta"]',
 };
 

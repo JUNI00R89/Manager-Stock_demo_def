@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { GraduationCap, KeyRound, LoaderCircle, MonitorSmartphone, UserRound } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { RESTART_TOUR_EVENT } from '../components/WelcomeTour';
+import { InstallAppCard } from '../components/InstallApp';
 import { ConfirmActionDialog } from '../components/ConfirmActionDialog';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -79,16 +80,9 @@ export function Account() {
               {user?.email} · {roleLabel(user?.role)}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto"
-            onClick={() => window.dispatchEvent(new Event(RESTART_TOUR_EVENT))}
-          >
-            <GraduationCap size={16} />
-            Ver el tutorial otra vez
-          </Button>
         </Card>
+
+        <InstallAppCard />
 
         <>
           <Card className="rounded-2xl border-border/70 p-6 shadow-sm">
@@ -163,6 +157,18 @@ export function Account() {
             </div>
           </Card>
         </>
+
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => window.dispatchEvent(new Event(RESTART_TOUR_EVENT))}
+          >
+            <GraduationCap size={16} />
+            Ver el tutorial otra vez
+          </Button>
+        </div>
       </div>
       <ConfirmActionDialog
         open={confirmLogoutAll}
