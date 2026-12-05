@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router';
+import { useNavigate, Link, useSearchParams } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -7,6 +7,7 @@ import { Label } from '../components/ui/label';
 import { Check, Eye, EyeOff, Loader2, Package, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
+import { asPaidPlan, PAID_PLAN_NAMES, rememberChosenPlan } from '../utils/chosenPlan';
 import { looksLikeEmail, passwordChecks, passwordProblem, passwordStrength } from '../utils/passwordRules';
 
 const inputClass = 'border-orange-200 focus:border-orange-400 focus:ring-orange-400';
@@ -31,6 +32,8 @@ export function Register() {
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const chosenPlan = asPaidPlan(params.get('plan'));
 
   const touch = (field: string) => setTouched(prev => ({ ...prev, [field]: true }));
   const errors = {
@@ -53,6 +56,7 @@ export function Register() {
     try {
       const success = await register(email.trim(), password, name.trim(), acceptTerms);
       if (success) {
+        rememberChosenPlan(chosenPlan);
         toast.success('¡Cuenta creada exitosamente!');
         navigate('/business-setup', { replace: true });
       } else {
@@ -79,6 +83,13 @@ export function Register() {
             </h1>
             <p className="text-gray-600">Crear Nueva Cuenta</p>
           </div>
+
+          {chosenPlan && (
+            <p className="mb-5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900">
+              Elegiste el plan <strong>{PAID_PLAN_NAMES[chosenPlan]}</strong>. Después de configurar tu negocio te
+              mostramos cómo pagarlo.
+            </p>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>

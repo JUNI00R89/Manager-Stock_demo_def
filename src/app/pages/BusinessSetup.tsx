@@ -37,6 +37,7 @@ import { Input } from '../components/ui/input';
 import { Card } from '../components/ui/card';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
+import { homeAfterSetup } from '../utils/chosenPlan';
 
 // ─── Business type cards ─────────────────────────────────────────────────────
 
@@ -268,7 +269,7 @@ export function BusinessSetup() {
     try {
       await setConfig(config);
       toast.success('Configuración del negocio guardada.');
-      navigate('/dashboard', { replace: true });
+      navigate(homeAfterSetup(), { replace: true });
     } catch (error) {
       toastError(error, 'No se pudo guardar la configuración en la base de datos.');
     } finally {
