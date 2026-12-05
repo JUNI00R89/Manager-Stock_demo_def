@@ -401,14 +401,35 @@ class LocalPedidosRepository implements PedidosRepository {
 }
 
 import { SharedPedidosRepository } from './sharedPedidosRepository';
-import { getFirebasePedidosRepository } from './firebasePedidosRepository';
+
+// Firebase pesa ~500 kB: solo se descarga cuando el restaurante lo usa de verdad.
+const loadFirebase = () => import('./firebasePedidosRepository').then(m => m.getFirebasePedidosRepository());
+const lazyFirebaseRepository: PedidosRepository = {
+  listar: negocioId => loadFirebase().then(r => r.listar(negocioId)),
+  suscribirse(negocioId, listener, onError) {
+    let stop: (() => void) | null = null;
+    let closed = false;
+    loadFirebase().then(r => {
+      if (!closed) stop = r.suscribirse(negocioId, listener, onError);
+    }, onError);
+    return () => {
+      closed = true;
+      stop?.();
+    };
+  },
+  crearPedido: input => loadFirebase().then(r => r.crearPedido(input)),
+  tomarPedido: (id, negocioId, empleado) => loadFirebase().then(r => r.tomarPedido(id, negocioId, empleado)),
+  finalizarPedido: (id, negocioId, empleado) => loadFirebase().then(r => r.finalizarPedido(id, negocioId, empleado)),
+  entregarPedido: (id, negocioId, empleado, ventaId) =>
+    loadFirebase().then(r => r.entregarPedido(id, negocioId, empleado, ventaId)),
+  cancelarPedido: (id, negocioId, empleado, motivo) =>
+    loadFirebase().then(r => r.cancelarPedido(id, negocioId, empleado, motivo)),
+};
 
 let repository: PedidosRepository | null = null;
 
 export function getPedidosRepository(): PedidosRepository {
-  if (import.meta.env.VITE_RESTAURANT_BACKEND === 'firebase') {
-    return getFirebasePedidosRepository();
-  }
+  if (import.meta.env.VITE_RESTAURANT_BACKEND === 'firebase') return lazyFirebaseRepository;
   if (!repository) repository = new SharedPedidosRepository(new LocalPedidosRepository());
   return repository;
 }
