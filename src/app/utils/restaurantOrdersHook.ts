@@ -50,8 +50,8 @@ export function useRestaurantOrders(scope: string) {
 }
 
 import { useRestaurantBusinessId } from './restaurantScope';
-import { firebaseDb, ensureFirebaseSignedIn } from './firebaseClient';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+// Firebase se importa al vuelo (ver restaurantPedidosRepository): pesa ~500 kB.
+const loadFirebaseClient = () => import('./firebaseClient');
 
 export function useRestaurantTables() {
   const businessId = useRestaurantBusinessId();
@@ -74,7 +74,7 @@ export function useRestaurantTables() {
     }
     // Firebase: las mesas viven en Firestore.
     try {
-      await ensureFirebaseSignedIn();
+      await (await loadFirebaseClient()).ensureFirebaseSignedIn();
       // La suscripción se gestiona en el efecto; refresh solo fuerza un re-render.
       setError(null);
     } catch (reason) {
@@ -113,8 +113,9 @@ export function useRestaurantTables() {
     let active = true;
     let unsubscribe = () => {};
     setLoading(true);
-    ensureFirebaseSignedIn()
-      .then(() => {
+    Promise.all([loadFirebaseClient(), import('firebase/firestore')])
+      .then(async ([{ firebaseDb, ensureFirebaseSignedIn }, { collection, onSnapshot, query }]) => {
+        await ensureFirebaseSignedIn();
         if (!active) return;
         const q = query(collection(firebaseDb, `businesses/${businessId}/tables`));
         const unsub = onSnapshot(
