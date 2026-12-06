@@ -62,7 +62,7 @@ import { dataService } from '../services/dataService';
 import { flushOfflineSales } from '../services/offlineSales';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
-import { canAccessPath } from '../security/permissions';
+import { canAccessPath, rolePermissions } from '../security/permissions';
 import { toastError } from '../utils/notifications';
 import { WelcomeTour } from './WelcomeTour';
 
@@ -346,12 +346,7 @@ function LayoutShell({ children }: LayoutProps) {
   };
 
   const allowedNavItems = getNavItems().filter(item => {
-    const hasRoutePermission = canAccessPath(
-      item.path,
-      user?.role,
-      config,
-      user?.customRoleId ? (user.permissions ?? []) : undefined,
-    );
+    const hasRoutePermission = canAccessPath(item.path, user?.role, config, rolePermissions(user));
     const hasAlertSourcePermission =
       item.path !== '/notifications' ||
       !user?.customRoleId ||
@@ -418,12 +413,7 @@ function LayoutShell({ children }: LayoutProps) {
   const mobileBottomItems = getMobileBottomItems().filter(item => {
     if (item.path === '__more__') return true;
     if (!visibleByChoice(item.path)) return false;
-    const hasRoutePermission = canAccessPath(
-      item.path,
-      user?.role,
-      config,
-      user?.customRoleId ? (user.permissions ?? []) : undefined,
-    );
+    const hasRoutePermission = canAccessPath(item.path, user?.role, config, rolePermissions(user));
     const hasAlertSourcePermission =
       item.path !== '/notifications' ||
       !user?.customRoleId ||
@@ -825,7 +815,7 @@ function LayoutShell({ children }: LayoutProps) {
           )}
 
           {/* POS shortcut is visible only if the current role is authorized. */}
-          {canAccessPath('/pos', user?.role, config, user?.customRoleId ? (user.permissions ?? []) : undefined) && (
+          {canAccessPath('/pos', user?.role, config, rolePermissions(user)) && (
             <button
               onClick={() => navigate('/pos')}
               className="p-2 rounded-full hover:bg-accent text-muted-foreground hover:text-primary transition-colors"

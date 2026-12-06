@@ -63,7 +63,7 @@ export function Register() {
         toast.error('Error al crear la cuenta');
       }
     } catch (error) {
-      toastError(error, 'No se pudo crear la cuenta. Verifica la conexión con el backend.');
+      toastError(error, 'No se pudo crear la cuenta.');
     } finally {
       setLoading(false);
     }

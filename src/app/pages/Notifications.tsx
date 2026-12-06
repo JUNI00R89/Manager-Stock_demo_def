@@ -11,6 +11,7 @@ import { dataService, type SaleRecord } from '../services/dataService';
 import type { Product } from '../utils/types';
 import { useAuth } from '../context/AuthContext';
 import { useBusiness } from '../context/BusinessContext';
+import { rolePermissions } from '../security/permissions';
 import { formatMoney as money } from '../utils/restaurantFormat';
 
 type NotificationType = 'low_stock' | 'sale';
@@ -49,15 +50,16 @@ export function Notifications() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous-preview';
-  const isCustomRole = Boolean(user?.customRoleId);
-  const canReadCatalog = !isCustomRole || Boolean(user?.permissions?.includes('catalog.view'));
+  const listed = rolePermissions(user);
+  const canReadCatalog = !listed || listed.includes('catalog.view');
   const { config } = useBusiness();
   // Sin punto de venta (p. ej. bodega) no hay ventas: pedirlas da 403 y ocultaba también las alertas de stock.
-  const canReadSales =
-    Boolean(config?.features.pos) && (!isCustomRole || Boolean(user?.permissions?.includes('sales.view')));
+  const canReadSales = Boolean(config?.features.pos) && (!listed || listed.includes('sales.view'));
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  /** Partes que no se pudieron revisar: así no se confunde «sin alertas» con «no se pudo consultar». */
+  const [failed, setFailed] = useState<string[]>([]);
   const [readIds, setReadIds] = useState<string[]>([]);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
@@ -82,18 +84,18 @@ export function Notifications() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const [nextProducts, nextSales] = await Promise.all([
-        canReadCatalog ? dataService.getProducts() : Promise.resolve([] as Product[]),
-        canReadSales ? dataService.getSales() : Promise.resolve([] as SaleRecord[]),
-      ]);
-      setProducts(nextProducts);
-      setSales(nextSales);
-    } catch (error) {
-      toastError(error, 'No se pudieron cargar las alertas del negocio.');
-    } finally {
-      setLoading(false);
-    }
+    // Cada parte se carga por su lado: si fallan las ventas, las alertas de existencias igual se muestran.
+    const [nextProducts, nextSales] = await Promise.allSettled([
+      canReadCatalog ? dataService.getProducts() : Promise.resolve([] as Product[]),
+      canReadSales ? dataService.getSales() : Promise.resolve([] as SaleRecord[]),
+    ]);
+    if (nextProducts.status === 'fulfilled') setProducts(nextProducts.value);
+    if (nextSales.status === 'fulfilled') setSales(nextSales.value);
+    setFailed([
+      ...(nextProducts.status === 'rejected' ? ['existencias bajas'] : []),
+      ...(nextSales.status === 'rejected' ? ['ventas recientes'] : []),
+    ]);
+    setLoading(false);
   }, [canReadCatalog, canReadSales]);
 
   useEffect(() => {
@@ -227,6 +229,19 @@ export function Notifications() {
           </Card>
         </div>
 
+        {!loading && failed.length > 0 && (
+          <Card role="alert" className="rounded-2xl border-amber-300 bg-amber-500/10 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p>
+                <span className="font-semibold">No se pudieron revisar todas las alertas.</span> Falta:{' '}
+                {failed.join(' y ')}. Lo que ves abajo puede estar incompleto.
+              </p>
+              <Button size="sm" variant="outline" className="min-h-11" onClick={() => void load()}>
+                Reintentar
+              </Button>
+            </div>
+          </Card>
+        )}
         {!canSeeAnySource ? (
           <Card className="rounded-2xl border-dashed p-10 text-center">
             <SearchX className="mx-auto h-9 w-9 text-muted-foreground/50" />
@@ -239,7 +254,7 @@ export function Notifications() {
           <Card className="rounded-2xl p-10 text-center text-sm text-muted-foreground">
             Cargando alertas reales del negocio…
           </Card>
-        ) : allNotifications.length === 0 ? (
+        ) : allNotifications.length === 0 && failed.length === 0 ? (
           <Card className="rounded-2xl border-dashed p-12 text-center">
             <Bell className="mx-auto h-10 w-10 text-muted-foreground/40" />
             <h2 className="mt-3 font-semibold">No hay notificaciones pendientes</h2>
