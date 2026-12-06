@@ -11,7 +11,7 @@ App Android que convierte el celular en lector de códigos para la caja de Manag
 
 ## Preparación
 
-1. Transfiere `LectorBluetooth.apk` al celular por USB e instálalo. Android puede pedir que permitas instalar desde la aplicación con la que abres el archivo. El APK lleva una firma de depuración para esta prueba. La versión 0.6 usa la misma firma del primer APK y se instala encima de las anteriores.
+1. Transfiere `LectorBluetooth.apk` al celular por USB e instálalo. Android puede pedir que permitas instalar desde la aplicación con la que abres el archivo. El APK lleva una firma de depuración para esta prueba. La versión 0.8 usa la misma firma del primer APK y se instala encima de las anteriores.
 2. Usa Android 9 o posterior con soporte **Bluetooth HID Device**. Algunos fabricantes no habilitan ese perfil. Abre **Lector Bluetooth** y concede Cámara y, si aparece, Dispositivos cercanos.
 3. Deja Bluetooth encendido. Cuando la app indique **Teclado listo**, pulsa **Hacer visible para Windows** y acepta el diálogo de Android. Mantén el lector abierto y el teléfono desbloqueado.
 4. En Windows abre la configuración de Bluetooth y agrega el teléfono. Confirma cualquier código de emparejamiento que aparezca. Si el lector sigue sin mostrar **Conectado a…**, pulsa **Conectar** y selecciona el PC emparejado. Si Windows guardó un emparejamiento antiguo y la conexión HID falla, quitar el teléfono de Windows y emparejarlo con el teclado activo puede ayudar.
@@ -19,6 +19,8 @@ App Android que convierte el celular en lector de códigos para la caja de Manag
 ## Prueba de aceptación en Bloc de notas (sin Manager Stock)
 
 1. En el celular apaga **Wi-Fi y datos móviles**, dejando **Bluetooth** encendido. Abre un documento vacío en el Bloc de notas y coloca el cursor en él.
+
+   **Tamaño del recuadro:** pellizca la cámara con dos dedos. Separarlos de lado lo hace más ancho; separarlos hacia arriba, más alto (útil para códigos QR o etiquetas grandes). El tamaño se guarda para la próxima vez. Toca dos veces la cámara para volver al tamaño normal.
 2. Cuando en la cámara aparezca **Escaneo activo**, coloca una sola etiqueta numérica completa dentro del recuadro, con un margen a ambos lados. La lectura se limita a esa zona. La app emite dos notas ascendentes cuando Android acepta el envío completo por Bluetooth. Si el envío se interrumpe, suenan dos notas más graves y aparece un aviso. Ambos sonidos usan el volumen multimedia del celular. Comprueba que aparece exactamente el número impreso en Windows y que el cursor pasa a la línea siguiente.
 3. Mantén la misma etiqueta quieta frente a la cámara unos segundos. Debe aparecer una sola línea. Para volver a leer ese número, retira la etiqueta durante al menos un segundo y vuelve a mostrarla.
 4. En un documento vacío haz **diez lecturas seguidas**. Muestra una etiqueta a la vez. Espera a que se escriba cada línea antes de mostrar la siguiente y compara las diez líneas con la secuencia esperada.

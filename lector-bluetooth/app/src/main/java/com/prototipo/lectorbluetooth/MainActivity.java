@@ -7,6 +7,7 @@ import android.bluetooth.*;
 import android.content.Intent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.SharedPreferences;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.Result;
 import android.content.pm.PackageManager;
@@ -37,6 +38,10 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private Camera camera;
     private SurfaceView preview;
     private View guide;
+    private FrameLayout cameraPanel;
+    /** Tamaño del recuadro elegido con los dedos, en dp; 0 = el de siempre. */
+    private int guideWidthDp, guideHeightDp;
+    private static final String PREFS = "lector", GUIDE_WIDTH = "marcoAncho", GUIDE_HEIGHT = "marcoAlto";
     private int previewRotation;
     private boolean paused, torchAvailable, torchOn;
     private final ScanGate gate = new ScanGate();
@@ -84,7 +89,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         setConnection("Preparando conexión…");
 
         // La cámara ocupa todo el espacio libre: es lo que más se mira.
-        FrameLayout cameraPanel = new FrameLayout(this);
+        cameraPanel = new FrameLayout(this);
         cameraPanel.setBackground(Ui.rounded(this, Color.BLACK, 0, 16));
         cameraPanel.setClipToOutline(true);
         preview = new SurfaceView(this);
@@ -99,6 +104,13 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         FrameLayout.LayoutParams guidePosition = new FrameLayout.LayoutParams(-1, dp(134), Gravity.CENTER);
         guidePosition.setMargins(dp(22), 0, dp(22), 0);
         cameraPanel.addView(guide, guidePosition);
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        guideWidthDp = prefs.getInt(GUIDE_WIDTH, 0);
+        guideHeightDp = prefs.getInt(GUIDE_HEIGHT, 0);
+        cameraPanel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) ui.post(this::applyGuideSize);
+        });
+        enableGuideResize();
 
         mode = Ui.text(this, "En espera de conexión", 13, 0xffffffff, true);
         mode.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -123,7 +135,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         lastCode.setSingleLine(true);
         lastCode.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         card.addView(lastCode);
-        result = Ui.text(this, "Centra una etiqueta en el recuadro. Retírala para repetir el mismo código.", 13, Ui.MUTED, false);
+        result = Ui.text(this, "Centra una etiqueta en el recuadro. Retírala para repetir el mismo código. Pellizca la cámara para cambiar el tamaño del recuadro.", 13, Ui.MUTED, false);
         result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         result.setMaxLines(3);
         result.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -188,6 +200,75 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         } catch (IOException unavailable) {
             return 0;
         }
+    }
+
+    // Pellizcar con dos dedos cambia el recuadro: separarlos de lado lo ensancha, hacia arriba lo hace más alto.
+    // Doble toque vuelve al tamaño de siempre. La lectura usa exactamente ese recuadro.
+    private void enableGuideResize() {
+        ScaleGestureDetector pinch = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            private float startWidth, startHeight, startSpanX, startSpanY;
+
+            @Override public boolean onScaleBegin(ScaleGestureDetector detector) {
+                startWidth = guide.getWidth();
+                startHeight = guide.getHeight();
+                startSpanX = detector.getCurrentSpanX();
+                startSpanY = detector.getCurrentSpanY();
+                return true;
+            }
+
+            @Override public boolean onScale(ScaleGestureDetector detector) {
+                // Con los dedos casi alineados un eje no cambia, para que no salte.
+                float width = startSpanX < dp(40) ? startWidth : startWidth * detector.getCurrentSpanX() / startSpanX;
+                float height = startSpanY < dp(40) ? startHeight : startHeight * detector.getCurrentSpanY() / startSpanY;
+                setGuideSize(Math.round(width), Math.round(height));
+                return true;
+            }
+
+            @Override public void onScaleEnd(ScaleGestureDetector detector) {
+                float density = getResources().getDisplayMetrics().density;
+                guideWidthDp = Math.round(guide.getLayoutParams().width / density);
+                guideHeightDp = Math.round(guide.getLayoutParams().height / density);
+                saveGuideSize();
+                showResult("Recuadro ajustado y guardado"
+                        + ". Toca dos veces la cámara para volver al tamaño normal.", Ui.MUTED);
+            }
+        });
+        GestureDetector taps = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDoubleTap(MotionEvent event) {
+                guideWidthDp = 0;
+                guideHeightDp = 0;
+                saveGuideSize();
+                applyGuideSize();
+                showResult("Recuadro en su tamaño normal.", Ui.MUTED);
+                return true;
+            }
+        });
+        cameraPanel.setOnTouchListener((view, event) -> {
+            pinch.onTouchEvent(event);
+            if (!pinch.isInProgress()) taps.onTouchEvent(event);
+            return true;
+        });
+    }
+
+    private void applyGuideSize() {
+        if (cameraPanel.getWidth() == 0) return;
+        setGuideSize(guideWidthDp > 0 ? dp(guideWidthDp) : cameraPanel.getWidth() - dp(44),
+                guideHeightDp > 0 ? dp(guideHeightDp) : dp(134));
+    }
+
+    private void setGuideSize(int width, int height) {
+        int maxWidth = cameraPanel.getWidth() - dp(16), maxHeight = cameraPanel.getHeight() - dp(16);
+        if (maxWidth <= 0 || maxHeight <= 0) return;
+        FrameLayout.LayoutParams position = (FrameLayout.LayoutParams) guide.getLayoutParams();
+        position.width = Math.max(Math.min(dp(120), maxWidth), Math.min(width, maxWidth));
+        position.height = Math.max(Math.min(dp(60), maxHeight), Math.min(height, maxHeight));
+        position.setMargins(0, 0, 0, 0);
+        guide.setLayoutParams(position);
+    }
+
+    private void saveGuideSize() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(GUIDE_WIDTH, guideWidthDp).putInt(GUIDE_HEIGHT, guideHeightDp).apply();
     }
 
     private int dp(int value) {
