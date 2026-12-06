@@ -8,6 +8,7 @@ App Android que convierte el celular en lector de códigos para la caja de Manag
 2. Escanea con el celular. La caja muestra **Añadido** (con las unidades en el carrito), **no está registrado** o **Sin existencias**. El celular solo confirma que envió el código: lo que pasó con la venta se ve en la caja.
 3. Si la caja dice **Lector en pausa**, el cursor está en otro campo (cobro, cantidad, descuento). Toca el aviso o pulsa F2 para volver al buscador.
 4. Las etiquetas con nombre de producto se imprimen desde **Productos → Etiquetas** en el computador. Desde el celular, **Etiquetas** genera un código suelto: escribe el código guardado en el producto tal cual, con sus ceros iniciales.
+5. También funciona en **Bodega** (entradas, salidas, conteos, ajustes, traslados y recepción de órdenes de compra), **Nueva venta**, **Devoluciones**, consumos del **Hotel**, cobro de **Servicios** y **Productos** (muestra el producto leído). Cada lectura suma una unidad en la línea del producto; donde importa, avisa si no alcanzan las existencias o si el producto no corresponde (no está en la orden o en la venta).
 
 ## Preparación
 
