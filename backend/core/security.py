@@ -103,11 +103,13 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
                 result["permissions"] = []
     if conn is not None and row["business_id"]:
         business = conn.execute(
-            "SELECT active,suspension_reason,suspension_description,suspended_at FROM businesses WHERE id=?",
+            "SELECT active,suspension_reason,suspension_description,suspended_at,business_type FROM businesses WHERE id=?",
             (row["business_id"],),
         ).fetchone()
         if business:
             result["businessActive"] = bool(business["active"])
+            if result.get("role") == "cashier" and not custom_role_id:
+                result["permissions"] = sorted(base_employee_permissions(business["business_type"]))
             result["suspensionReason"] = business["suspension_reason"] or ""
             result["suspensionDescription"] = business["suspension_description"] or ""
             result["suspendedAt"] = timestamp_iso(business["suspended_at"])
@@ -126,11 +128,32 @@ DELEGABLE_PERMISSIONS = {
 }
 
 
+# Empleado base (rol «cajero» sin rol personalizado). En tienda y comidas trabaja en la caja; en hotel,
+# servicios y bodega eso no sirve, así que recibe lo necesario para su puesto: recepción, agenda u operario.
+# La configuración del negocio (habitaciones, catálogo de servicios, ajustes) sigue siendo del dueño.
+BASE_EMPLOYEE_PERMISSIONS: dict[str, frozenset[str]] = {
+    "hotel": frozenset({"dashboard.view", "customers.view", "customers.manage", "catalog.view", "hotel.view", "hotel.manage",
+                        "cash.view", "cash.manage", "sales.view", "sales.create"}),
+    "services": frozenset({"dashboard.view", "customers.view", "customers.manage", "catalog.view", "services.view", "services.manage",
+                           "cash.view", "cash.manage", "sales.view", "sales.create"}),
+    "warehouse": frozenset({"dashboard.view", "customers.view", "catalog.view", "suppliers.view", "inventory.view",
+                            "inventory.entry", "inventory.count"}),
+}
+
+
+def base_employee_permissions(business_type: str | None) -> frozenset[str]:
+    return BASE_EMPLOYEE_PERMISSIONS.get(business_type or "", frozenset())
+
+
 def custom_permissions(identity: dict | None = None) -> set[str]:
-    """Effective delegated permissions for the signed-in custom role."""
+    """Effective delegated permissions for the signed-in custom role (or the base employee by business type)."""
     identity = identity or current_identity()
     if not identity.get("custom_role_id"):
-        return set()
+        if identity.get("role") != "cashier" or not identity.get("business_id"):
+            return set()
+        with connection() as conn:
+            row = conn.execute("SELECT business_type FROM businesses WHERE id=?", (identity["business_id"],)).fetchone()
+        return set(base_employee_permissions(row["business_type"] if row else None))
     with connection() as conn:
         row = conn.execute(
             "SELECT permissions_json FROM custom_roles WHERE id=? AND business_id=?",

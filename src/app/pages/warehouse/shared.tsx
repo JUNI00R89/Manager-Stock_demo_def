@@ -1,3 +1,4 @@
+import { rolePermissions } from '../../security/permissions';
 import { useCallback, useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ScanLine } from 'lucide-react';
@@ -66,14 +67,14 @@ export function useWarehouseRefs() {
 
 export function useWarehousePermissions() {
   const { user } = useAuth();
-  const isCustom = Boolean(user?.customRoleId);
   const can = useCallback(
     (permission: string) => {
       if (!user) return false;
-      if (!isCustom) return user.role === 'owner' || user.role === 'business_admin';
-      return (user.permissions ?? []).includes(permission);
+      const listed = rolePermissions(user);
+      if (!listed) return user.role === 'owner' || user.role === 'business_admin';
+      return listed.includes(permission);
     },
-    [user, isCustom],
+    [user],
   );
   return {
     can,

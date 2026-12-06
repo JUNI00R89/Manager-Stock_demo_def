@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { BusinessConfig } from '../context/BusinessContext';
 import type { AuthUser } from '../services/dataService';
-import { canAccessPath, canManageUsers, canPerformAction, roleLabel } from './permissions';
+import {
+  canAccessPath,
+  canManageUsers,
+  canPerformAction,
+  isBaseStaff,
+  rolePermissions,
+  roleLabel,
+} from './permissions';
 
 const baseFeatures = {
   inventory: true,
@@ -222,5 +229,33 @@ describe('Mi cuenta', () => {
     expect(canAccessPath('/account', 'cashier', config())).toBe(true);
     expect(canAccessPath('/account', 'cashier', config(), ['sales.view'])).toBe(true);
     expect(canAccessPath('/account', 'superadmin', config())).toBe(false);
+  });
+});
+
+describe('empleado base según el tipo de negocio', () => {
+  const reception = authUser({ role: 'cashier', permissions: ['dashboard.view', 'hotel.view', 'hotel.manage'] });
+  const operario = authUser({ role: 'cashier', permissions: ['dashboard.view', 'inventory.view', 'inventory.entry'] });
+
+  it('recepción abre Hotel hoy y la limpieza, pero no los ingresos', () => {
+    const perms = rolePermissions(reception);
+    expect(canAccessPath('/hotel/today', 'cashier', hotelConfig, perms)).toBe(true);
+    expect(canAccessPath('/hotel/housekeeping', 'cashier', hotelConfig, perms)).toBe(true);
+    expect(canAccessPath('/hotel/income', 'cashier', hotelConfig, perms)).toBe(false);
+    expect(canPerformAction(reception, 'hotel.manage')).toBe(true);
+    expect(isBaseStaff(reception)).toBe(true);
+  });
+
+  it('el operario de bodega abre su tablero y entradas, no ajustes', () => {
+    const perms = rolePermissions(operario);
+    expect(canAccessPath('/warehouse', 'cashier', warehouseConfig, perms)).toBe(true);
+    expect(canAccessPath('/warehouse/entries', 'cashier', warehouseConfig, perms)).toBe(true);
+    expect(canAccessPath('/warehouse/adjustments', 'cashier', warehouseConfig, perms)).toBe(false);
+  });
+
+  it('el cajero de tienda (sin lista) sigue con sus pantallas de caja', () => {
+    const cashier = authUser({ role: 'cashier', permissions: [] });
+    expect(rolePermissions(cashier)).toBeUndefined();
+    expect(isBaseStaff(cashier)).toBe(false);
+    expect(canAccessPath('/pos', 'cashier', config(), rolePermissions(cashier))).toBe(true);
   });
 });
