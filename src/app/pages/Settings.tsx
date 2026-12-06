@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Layout } from '../components/Layout';
+import { InstallAppCard } from '../components/InstallApp';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -216,6 +217,8 @@ export function Settings() {
           <h2 className="text-3xl font-bold text-foreground">Configuración</h2>
           <p className="text-muted-foreground mt-1">Administra la configuración de tu negocio</p>
         </div>
+
+        <InstallAppCard />
 
         {/* Design mode: preferencia local, reversible en cualquier momento. */}
         <Card className="rounded-2xl border-border/70 p-6 shadow-sm">
