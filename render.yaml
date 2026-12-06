@@ -1,5 +1,10 @@
-# Blueprint de Render: crea el servidor de Manager Stock en el plan gratis.
-# Plan gratis = sin disco persistente: la base se borra cuando el servicio se reinicia o se duerme.
+# Blueprint de Render: Manager Stock en el plan gratis, para que otros lo prueben.
+# - manager-stock-api: el servidor (Docker). Los datos van a la base PostgreSQL, así que no se borran
+#   cuando el servidor se duerme. Las fotos de productos sí se pierden al volver a publicar.
+# - manager-stock-web: la página web que se comparte. Se compila apuntando al servidor.
+# - manager-stock-db: PostgreSQL gratis (Render la da por un tiempo limitado; revisa la fecha en su panel).
+# Si Render da otra dirección a un servicio (porque el nombre ya existía), cambia VITE_API_URL
+# y MANAGER_STOCK_CORS_ORIGINS por las direcciones reales y vuelve a publicar.
 services:
   - type: web
     name: manager-stock-api
@@ -15,3 +20,37 @@ services:
         sync: false
       - key: MANAGER_STOCK_SUPERADMIN_NAME
         value: Plataforma Manager Stock
+      - key: MANAGER_STOCK_DATABASE_URL
+        fromDatabase:
+          name: manager-stock-db
+          property: connectionString
+      # La web publicada puede usar el servidor (sin esto el navegador bloquea las peticiones).
+      - key: MANAGER_STOCK_CORS_ORIGINS
+        value: https://manager-stock-web.onrender.com
+
+  - type: web
+    name: manager-stock-web
+    runtime: static
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      # La web no necesita Electron: no descargar su programa (más de 100 MB) en cada publicación.
+      - key: ELECTRON_SKIP_BINARY_DOWNLOAD
+        value: '1'
+      - key: VITE_API_URL
+        value: https://manager-stock-api.onrender.com/api
+    # La web maneja sus propias rutas (/login, /pos…): cualquier dirección abre la aplicación.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+databases:
+  - name: manager-stock-db
+    plan: free
+    region: oregon
+    databaseName: manager_stock
+    user: manager_stock
