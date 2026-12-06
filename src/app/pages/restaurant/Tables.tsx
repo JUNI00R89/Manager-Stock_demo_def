@@ -48,6 +48,8 @@ import {
 import { PENDING_ID_PREFIX, sendOrQueue, withOfflineOrders } from '../../services/offlineQueue';
 import { canSellOffline, queueOfflineSale } from '../../services/offlineSales';
 import type { Product } from '../../utils/types';
+import { ScanStatus, type ScanResult } from '../../components/ScanStatus';
+import { findProductByCode, looksLikeCode } from '../../utils/scanCode';
 import { useAuth } from '../../context/AuthContext';
 import { useBusiness } from '../../context/BusinessContext';
 import { formatMoney as money } from '../../utils/restaurantFormat';
@@ -133,6 +135,7 @@ export function Tables() {
       .catch(() => setOptionGroups([]));
   }, []);
   const [searchTerm, setSearchTerm] = useState('');
+  const [scan, setScan] = useState<ScanResult | null>(null);
   const [activeCategory, setActiveCategory] = useState('Todos');
   const [customerName, setCustomerName] = useState('');
   const [savingOrder, setSavingOrder] = useState(false);
@@ -254,15 +257,16 @@ export function Tables() {
   const quantityInCart = (productId: string) =>
     cart.reduce((sum, item) => sum + (item.productId === productId ? item.quantity : 0), 0);
 
-  const addToCart = (product: Product, options?: string[]) => {
+  /** Qué pasó: se añadió, faltan existencias o primero hay que elegir opciones. */
+  const addToCart = (product: Product, options?: string[]): 'added' | 'noStock' | 'options' => {
     if (quantityInCart(product.id) + 1 > product.stock) {
       toast.error(product.stock < 1 ? 'Producto sin stock' : 'Sin stock suficiente');
-      return;
+      return 'noStock';
     }
     const groups = groupsForProduct(optionGroups, product.id);
     if (!options && groups.length) {
       setPicking(product);
-      return;
+      return 'options';
     }
     const chosen = [...(options ?? [])].sort();
     // Only lines with the same options merge: "con queso" and "sin queso" stay apart.
@@ -290,6 +294,7 @@ export function Tables() {
         },
       ]);
     }
+    return 'added';
   };
 
   const updateQuantity = (lineId: string, delta: number) => {
@@ -444,6 +449,7 @@ export function Tables() {
     setCart([]);
     setCustomerName(user?.name || '');
     setSearchTerm('');
+    setScan(null);
     setActiveCategory('Todos');
     setShowOrderModal(true);
   };
@@ -590,17 +596,20 @@ export function Tables() {
   };
 
   const handleBarcodeSearch = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      const code = searchTerm.trim();
-      const product = products.find(
-        p => p.barcode === code || p.sku.toLowerCase() === code.toLowerCase() || p.codigosBarras?.includes(code),
-      );
-      if (product) {
-        addToCart(product);
-        setSearchTerm('');
-        toast.success(`${product.name} añadido`);
-      }
-    }
+    if (event.key !== 'Enter') return;
+    const code = searchTerm.trim();
+    const product = findProductByCode(products, code);
+    // Un nombre como «arroz» se queda como búsqueda; un código se lee aunque no exista.
+    if (!code || (!product && !(looksLikeCode(code) && !filteredProducts.length))) return;
+    event.preventDefault();
+    setSearchTerm('');
+    const at = Date.now();
+    if (!product) return setScan({ kind: 'unknown', code, at });
+    const outcome = addToCart(product);
+    if (outcome === 'added')
+      setScan({ kind: 'added', name: product.name, quantity: quantityInCart(product.id) + 1, at });
+    else if (outcome === 'noStock') setScan({ kind: 'noStock', name: product.name, stock: product.stock, at });
+    else setScan({ kind: 'options', name: product.name, at });
   };
 
   const statusColor = (view: TableView) => {
@@ -805,8 +814,11 @@ export function Tables() {
                   onChange={event => setSearchTerm(event.target.value)}
                   onKeyDown={handleBarcodeSearch}
                   className="pl-10 h-12 text-base"
+                  // El lector de códigos escribe donde está el cursor: al abrir el pedido queda listo.
+                  autoFocus
                 />
               </div>
+              <ScanStatus result={scan} onFocusSearch={() => undefined} />
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {categories.map(cat => (
                   <button
