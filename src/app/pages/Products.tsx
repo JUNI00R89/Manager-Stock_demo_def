@@ -32,6 +32,8 @@ import type { Product } from '../utils/types';
 import { formatMoney as money } from '../utils/restaurantFormat';
 import { useDesignMode } from '../context/DesignModeContext';
 import { EditorialHeader, EditorialHero } from '../components/editorial/EditorialBlocks';
+import { findProductByCode, looksLikeCode } from '../utils/scanCode';
+import { useScannerKeys } from '../utils/useScannerKeys';
 
 export function Products() {
   const navigate = useNavigate();
@@ -76,16 +78,23 @@ export function Products() {
     ],
     [businessProducts],
   );
+  // Un código leído o escrito (con el mismo criterio de la caja) muestra solo ese producto.
+  const productByCode = useMemo(
+    () => (looksLikeCode(searchTerm) ? findProductByCode(businessProducts, searchTerm) : null),
+    [businessProducts, searchTerm],
+  );
+  useScannerKeys(setSearchTerm);
   const filteredProducts = useMemo(
     () =>
       businessProducts.filter(product => {
+        if (productByCode) return product === productByCode;
         const term = searchTerm.toLocaleLowerCase('es');
         return (
           (!term || `${product.name} ${product.sku} ${product.category}`.toLocaleLowerCase('es').includes(term)) &&
           (selectedCategory === 'Todas' || product.category === selectedCategory)
         );
       }),
-    [businessProducts, searchTerm, selectedCategory],
+    [businessProducts, searchTerm, selectedCategory, productByCode],
   );
   const lowStock = businessProducts.filter(p => p.stock <= p.minStock).length;
   const inventoryValue = businessProducts.reduce((sum, p) => sum + p.stock * p.price, 0);
@@ -240,7 +249,7 @@ export function Products() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="h-11 rounded-xl pl-9"
-                placeholder="Buscar producto, SKU o categoría…"
+                placeholder="Buscar producto, SKU, categoría o escanear código…"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
