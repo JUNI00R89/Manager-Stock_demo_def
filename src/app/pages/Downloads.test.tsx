@@ -73,3 +73,26 @@ describe('Descargas: app web', () => {
     expect(screen.getByRole('region', { name: /App web/ })).toHaveTextContent(/ya está instalada/i);
   });
 });
+
+describe('Descargas: instaladores', () => {
+  it('Manager Stock para Android y el lector se descargan desde la última versión publicada', async () => {
+    await renderPage(FIREFOX);
+    const android = screen.getByRole('link', { name: /Descargar Manager Stock para Android/ });
+    expect(android).toHaveAttribute(
+      'href',
+      expect.stringMatching(/releases\/latest\/download\/Manager-Stock-Android\.apk$/),
+    );
+    const lector = screen.getByRole('link', { name: /Descargar el lector de códigos/ });
+    expect(lector).toHaveAttribute(
+      'href',
+      expect.stringMatching(/releases\/latest\/download\/Lector-Manager-Stock\.apk$/),
+    );
+  });
+
+  it('Windows queda como «Próximamente», sin archivo', async () => {
+    await renderPage(FIREFOX);
+    const windows = screen.getByRole('article', { name: 'Windows' });
+    expect(windows).toHaveTextContent(/Próximamente/);
+    expect(windows.querySelector('a')).toBeNull();
+  });
+});
