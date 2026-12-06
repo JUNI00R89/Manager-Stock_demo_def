@@ -10,6 +10,9 @@ import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { dataService, type InventoryMovementRecord } from '../../services/dataService';
 import { dateTime, fmtQty, PageTitle, ProductSelect, useWarehouseRefs, withoutLine } from './shared';
+import { ScanField } from '../../components/ScanField';
+import { scanIntoLines } from './scanLines';
+import type { Product } from '../../utils/types';
 
 type AdjustmentLine = { key: string; productId: string; quantityDelta: string; unit: string };
 const newLine = (): AdjustmentLine => ({
@@ -48,6 +51,16 @@ export function WarehouseAdjustments() {
   const updateLine = (key: string, patch: Partial<AdjustmentLine>) =>
     setLines(current => current.map(line => (line.key === key ? { ...line, ...patch } : line)));
   const removeLine = (key: string) => setLines(current => withoutLine(current, key));
+  const scanProduct = (product: Product) => {
+    const next = scanIntoLines(
+      lines,
+      product,
+      () => ({ ...newLine(), productId: product.id, unit: product.unit || '' }),
+      'quantityDelta',
+    );
+    setLines(next.lines);
+    return { kind: 'added' as const, quantity: next.quantity };
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -121,6 +134,9 @@ export function WarehouseAdjustments() {
               </div>
 
               <div className="rounded-2xl border border-border/70 p-4">
+                <div className="mb-3">
+                  <ScanField products={products} onScan={scanProduct} captureWhenIdle />
+                </div>
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <h2 className="font-semibold">Productos y variación</h2>

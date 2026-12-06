@@ -1,12 +1,8 @@
 import { rolePermissions } from '../../security/permissions';
 import { useCallback, useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ScanLine } from 'lucide-react';
-import { toast } from 'sonner';
 import { toastError } from '../../utils/notifications';
 import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Button } from '../../components/ui/button';
 import {
   dataService,
   type InventoryLocationRecord,
@@ -226,57 +222,5 @@ export function LotSelect({
         </option>
       ))}
     </select>
-  );
-}
-
-export function BarcodeScan({ onProducts }: { onProducts: (products: Product[]) => void }) {
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const lookup = async () => {
-    const value = code.trim();
-    if (!value) return;
-    setBusy(true);
-    try {
-      const result = await dataService.lookupInventoryBarcode(value);
-      onProducts(result.products);
-      setCode('');
-      toast.success(
-        result.products.length === 1
-          ? `Producto encontrado: ${result.products[0].name}`
-          : `${result.products.length} productos encontrados.`,
-      );
-    } catch (error) {
-      toastError(error, 'No se encontró el código.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="flex gap-2">
-      <div className="relative flex-1">
-        <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={code}
-          onChange={event => setCode(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              void lookup();
-            }
-          }}
-          placeholder="Escanea o escribe un código de barras / SKU…"
-          className="h-11 rounded-xl pl-9"
-        />
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => void lookup()}
-        disabled={busy || !code.trim()}
-        className="h-11 rounded-xl"
-      >
-        {busy ? 'Buscando…' : 'Buscar'}
-      </Button>
-    </div>
   );
 }

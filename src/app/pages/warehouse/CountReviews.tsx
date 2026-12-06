@@ -9,12 +9,14 @@ import { useAuth } from '../../context/AuthContext';
 import { canPerformAction } from '../../security/permissions';
 import { toast } from 'sonner';
 import { toastError } from '../../utils/notifications';
+import { ScanField } from '../../components/ScanField';
 
 interface CountProduct {
   id: string;
   name: string;
   sku: string;
   unit: string;
+  barcode?: string;
   movementId: number;
 }
 interface Line {
@@ -54,6 +56,8 @@ export function CountReviews() {
   const [pending, setPending] = useState<string | null>(() => sessionStorage.getItem(pendingKey));
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CountProduct[]>([]);
+  // Todo el catálogo para el lector, aparte de la lista filtrada por la búsqueda.
+  const [catalog, setCatalog] = useState<CountProduct[]>([]);
   const [counts, setCounts] = useState<Review[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -65,6 +69,7 @@ export function CountReviews() {
     ]);
     setCounts(reviews);
     setProducts(available);
+    if (!search) setCatalog(available);
   };
   useEffect(() => {
     void load().catch(e => setError(e.message));
@@ -79,6 +84,7 @@ export function CountReviews() {
         .then(list => {
           if (active) {
             setProducts(list);
+            if (!search) setCatalog(list);
             setError('');
           }
         })
@@ -91,6 +97,16 @@ export function CountReviews() {
       clearTimeout(timer);
     };
   }, [search]);
+  const scanCount = (product: CountProduct) => {
+    const current = lines.find(l => l.product.id === product.id);
+    const quantity = (Number(current?.quantity) || 0) + 1;
+    setLines(list =>
+      current
+        ? list.map(l => (l.product.id === product.id ? { ...l, quantity: String(quantity) } : l))
+        : [...list, { product, quantity: '1' }],
+    );
+    return { kind: 'added' as const, quantity };
+  };
   const submit = async () => {
     setBusy(true);
     try {
@@ -120,7 +136,9 @@ export function CountReviews() {
       setNotes('');
       toast.success('Conteo enviado a revisión. Las existencias todavía no cambian.');
       await load();
-      setProducts(await api<CountProduct[]>(`/inventory/count-products?search=${encodeURIComponent(search)}`));
+      const list = await api<CountProduct[]>(`/inventory/count-products?search=${encodeURIComponent(search)}`);
+      setProducts(list);
+      if (!search) setCatalog(list);
     } catch (e) {
       if (e && typeof e === 'object' && 'status' in e && [400, 403, 404, 409, 422].includes(Number(e.status))) {
         sessionStorage.removeItem(pendingKey);
@@ -168,6 +186,10 @@ export function CountReviews() {
             ) : (
               canPerformAction(user, 'inventory.count') && (
                 <>
+                  <div className="text-sm">
+                    <p className="mb-1">Escanear: cada lectura suma 1 a lo contado</p>
+                    <ScanField products={catalog} onScan={scanCount} captureWhenIdle />
+                  </div>
                   <label className="block text-sm">
                     Buscar producto por nombre o SKU
                     <Input value={search} onChange={e => setSearch(e.target.value)} className="min-h-11" />

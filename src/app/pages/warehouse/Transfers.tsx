@@ -21,6 +21,8 @@ import {
   useWarehouseRefs,
   withoutLine,
 } from './shared';
+import { ScanField } from '../../components/ScanField';
+import { outgoingOutcome, scanIntoLines } from './scanLines';
 
 type TransferLine = { key: string; productId: string; quantity: string; unit: string; lotId: string };
 const newLine = (): TransferLine => ({
@@ -83,6 +85,16 @@ export function WarehouseTransfers() {
     updateLine(key, { productId, unit: product?.unit || '', lotId: '' });
   };
   const removeLine = (key: string) => setLines(current => withoutLine(current, key));
+  const scanProduct = (product: Product) => {
+    if (product.stock <= 0) return { kind: 'noStock' as const, stock: product.stock };
+    const next = scanIntoLines(lines, product, () => ({
+      ...newLine(),
+      productId: product.id,
+      unit: product.unit || '',
+    }));
+    setLines(next.lines);
+    return outgoingOutcome(product, next.quantity);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -195,6 +207,9 @@ export function WarehouseTransfers() {
               <div className="space-y-2">
                 <Label className="text-xs">Productos a trasladar</Label>
                 <div className="rounded-xl border border-border/70 p-3">
+                  <div className="mb-2">
+                    <ScanField products={products} onScan={scanProduct} captureWhenIdle />
+                  </div>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">Líneas</span>
                     <Button
