@@ -20,6 +20,7 @@ import { Input } from './ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { toastError } from '../utils/notifications';
 import { toast } from 'sonner';
+import { ScanField, type ScanOutcome } from './ScanField';
 
 export function ServiceCheckoutDialog({
   appointment,
@@ -43,6 +44,14 @@ export function ServiceCheckoutDialog({
   const [opening, setOpening] = useState('0');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(() => sessionStorage.getItem(key));
+  const scanProduct = (product: Product): ScanOutcome => {
+    if (product.stock <= 0) return { kind: 'noStock', stock: product.stock };
+    const next = (Number(quantities[product.id]) || 0) + 1;
+    setQuantities(q => ({ ...q, [product.id]: String(next) }));
+    if (next > product.stock)
+      return { kind: 'warning', message: `${product.name}: llevas ${next} y solo hay ${product.stock} disponibles.` };
+    return { kind: 'added', quantity: next };
+  };
   const canCollect = canPerformAction(user, 'services.manage') && canPerformAction(user, 'cash.manage');
   useEffect(() => {
     let active = true;
@@ -200,8 +209,9 @@ export function ServiceCheckoutDialog({
               <>
                 <p>Servicio reservado: {(appointment.price || 0).toLocaleString('es-CO')} COP</p>
                 <CustomerPicker value={customer} onChange={setCustomer} />
+                {!!products.length && <ScanField products={products} onScan={scanProduct} />}
                 {!!products.length && (
-                  <details>
+                  <details open={Object.values(quantities).some(q => Number(q) > 0) || undefined}>
                     <summary className="min-h-11 cursor-pointer">Agregar productos al cobro</summary>
                     <div className="space-y-3 max-h-56 overflow-y-auto">
                       {products.map(p => (
