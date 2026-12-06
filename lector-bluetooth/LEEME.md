@@ -12,7 +12,7 @@ App Android que convierte el celular en lector de códigos para la caja de Manag
 
 ## Preparación
 
-1. Transfiere `LectorBluetooth.apk` al celular por USB e instálalo. Android puede pedir que permitas instalar desde la aplicación con la que abres el archivo. El APK lleva una firma de depuración para esta prueba. La versión 0.8 usa la misma firma del primer APK y se instala encima de las anteriores.
+1. Transfiere `LectorBluetooth.apk` al celular por USB e instálalo. Android puede pedir que permitas instalar desde la aplicación con la que abres el archivo. El APK lleva una firma de depuración para esta prueba. La versión 0.9 usa la misma firma del primer APK y se instala encima de las anteriores.
 2. Usa Android 9 o posterior con soporte **Bluetooth HID Device**. Algunos fabricantes no habilitan ese perfil. Abre **Lector Bluetooth** y concede Cámara y, si aparece, Dispositivos cercanos.
 3. Deja Bluetooth encendido. Cuando la app indique **Teclado listo**, pulsa **Hacer visible para Windows** y acepta el diálogo de Android. Mantén el lector abierto y el teléfono desbloqueado.
 4. En Windows abre la configuración de Bluetooth y agrega el teléfono. Confirma cualquier código de emparejamiento que aparezca. Si el lector sigue sin mostrar **Conectado a…**, pulsa **Conectar** y selecciona el PC emparejado. Si Windows guardó un emparejamiento antiguo y la conexión HID falla, quitar el teléfono de Windows y emparejarlo con el teclado activo puede ayudar.
