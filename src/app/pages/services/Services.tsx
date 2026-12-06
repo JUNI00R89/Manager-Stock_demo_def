@@ -1,5 +1,5 @@
 import { useAuth } from '../../context/AuthContext';
-import { canPerformAction } from '../../security/permissions';
+import { canPerformAction, isBaseStaff } from '../../security/permissions';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Layout } from '../../components/Layout';
@@ -28,7 +28,8 @@ const today = () => {
 
 export function Services() {
   const { user } = useAuth();
-  const canManage = canPerformAction(user, 'services.manage');
+  // El catálogo y los profesionales los configura el dueño; el profesional solo maneja la agenda.
+  const canManage = canPerformAction(user, 'services.manage') && !isBaseStaff(user);
   const [services, setServices] = useState<ServiceCatalogRecord[]>([]);
   const [professionals, setProfessionals] = useState<ServiceProfessionalRecord[]>([]);
   const [loading, setLoading] = useState(true);

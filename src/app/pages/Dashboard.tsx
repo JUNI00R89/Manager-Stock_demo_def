@@ -25,7 +25,7 @@ import { Badge } from '../components/ui/badge';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useBusiness, type BusinessConfig } from '../context/BusinessContext';
 import { useAuth } from '../context/AuthContext';
-import { canAccessPath } from '../security/permissions';
+import { canAccessPath, rolePermissions } from '../security/permissions';
 import {
   colombiaDateKey,
   dataService,
@@ -109,12 +109,7 @@ export function Dashboard() {
   useEffect(() => {
     let active = true;
     // El cajero no ve habitaciones: pedirlas solo daba un 403 en la consola.
-    const canSeeRooms = canAccessPath(
-      '/hotel/rooms',
-      user?.role,
-      config,
-      user?.customRoleId ? (user.permissions ?? []) : undefined,
-    );
+    const canSeeRooms = canAccessPath('/hotel/rooms', user?.role, config, rolePermissions(user));
     if (config?.type !== 'hotel' || !posEnabled || !canReadSales || !canSeeRooms) {
       setRooms([]);
       return;
@@ -313,12 +308,15 @@ export function Dashboard() {
       : chartData.some(d => d.ventas > 0)
         ? 'ok'
         : 'empty';
+  // Pronóstico y rotación son decisiones de compra: necesitan las ventas de todo el negocio. El servidor
+  // solo le entrega al empleado (rol cajero) sus propias ventas, así que con él darían una conclusión falsa.
+  const businessWideSales = salesVisible && user?.role !== 'cashier';
   const forecastCards = (
     <>
-      {salesVisible && (
+      {businessWideSales && (
         <RevenueForecastCard sales={completed} rooms={rooms} isHotel={config?.type === 'hotel'} loading={loading} />
       )}
-      {salesVisible && products.length > 0 && <ProductRiskCard products={products} sales={sales} />}
+      {businessWideSales && products.length > 0 && <ProductRiskCard products={products} sales={sales} />}
     </>
   );
 
