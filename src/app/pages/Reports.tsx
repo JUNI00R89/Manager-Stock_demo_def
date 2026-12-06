@@ -22,6 +22,7 @@ import { saleNetTotal, saleNetRevenue, saleCost, returnedUnits } from '../utils/
 
 import { formatMoney as money } from '../utils/restaurantFormat';
 import { downloadCsv } from '../utils/csv';
+import { revenueChart, shortDay } from '../utils/reportChart';
 import { useDesignMode } from '../context/DesignModeContext';
 import './editorial-page.css';
 
@@ -69,20 +70,14 @@ export function Reports() {
     ? validSales.reduce((sum, sale) => sum + saleNetTotal(sale), 0) / validSales.length
     : 0;
 
-  const chartData = useMemo(() => {
-    const grouped = new Map<string, { date: string; sales: number; revenue: number }>();
-    validSales.forEach(sale => {
-      const day = colombiaDateKey(new Date(sale.date));
-      const current = grouped.get(day) || { date: day, sales: 0, revenue: 0 };
-      current.sales += 1;
-      current.revenue += saleNetRevenue(sale);
-      grouped.set(day, current);
-    });
-    return [...grouped.values()]
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-31)
-      .map(row => ({ ...row, label: row.date.slice(5).replace('-', '/') }));
-  }, [validSales]);
+  const { rows: chartData, grouping } = useMemo(
+    () =>
+      revenueChart(
+        validSales.map(sale => ({ day: colombiaDateKey(new Date(sale.date)), revenue: saleNetRevenue(sale) })),
+      ),
+    [validSales],
+  );
+  const chartTitle = grouping === 'week' ? 'Ingresos por semana' : 'Ingresos por día';
 
   const exportCsv = () => {
     downloadCsv(`manager-stock-reporte-${start || 'inicio'}-${end || 'hoy'}.csv`, [
@@ -250,7 +245,7 @@ export function Reports() {
               />
               <Tooltip
                 formatter={value => money(Number(value))}
-                labelFormatter={label => `Fecha ${label}`}
+                labelFormatter={label => (grouping === 'week' ? String(label) : `Fecha ${label}`)}
                 contentStyle={{
                   borderRadius: 12,
                   borderColor: 'var(--border)',
@@ -344,9 +339,9 @@ export function Reports() {
                   <p className="dash-hero-metric-note">Estimada, antes de gastos</p>
                 </div>
                 <div className="dash-hero-metric">
-                  <p className="dash-hero-metric-label">Ticket promedio</p>
+                  <p className="dash-hero-metric-label">Ticket promedio cobrado</p>
                   <p className="dash-hero-metric-value">{loading ? '—' : money(averageTicket)}</p>
-                  <p className="dash-hero-metric-note">Por venta completada</p>
+                  <p className="dash-hero-metric-note">Por venta completada, con IVA</p>
                 </div>
               </div>
             </div>
@@ -357,7 +352,7 @@ export function Reports() {
               <div className="dash-panel-head">
                 <div>
                   <p className="dash-kicker">Comportamiento</p>
-                  <h2 className="dash-panel-title">Ingresos por día</h2>
+                  <h2 className="dash-panel-title">{chartTitle}</h2>
                 </div>
                 <div className="dash-chart-summary">
                   <p className="dash-chart-total">{money(revenue)}</p>
@@ -398,9 +393,7 @@ export function Reports() {
                     const [label, tone] = statusTone(sale.status);
                     return (
                       <div key={sale.id} className="dash-ledger-row">
-                        <span className="dash-ledger-time">
-                          {new Date(sale.date).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })}
-                        </span>
+                        <span className="dash-ledger-time">{shortDay(colombiaDateKey(new Date(sale.date)))}</span>
                         <span className="min-w-0 flex-1">
                           <span className="dash-ledger-primary">{sale.customer || 'Cliente general'}</span>
                           <span className="dash-ledger-meta">
@@ -521,7 +514,7 @@ export function Reports() {
               <AnimatedCounter value={profit} format={money} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Ticket promedio: <AnimatedCounter value={averageTicket} format={money} />
+              Ticket promedio cobrado (con IVA): <AnimatedCounter value={averageTicket} format={money} />
             </p>
           </Card>
         </div>
@@ -529,7 +522,7 @@ export function Reports() {
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 className="font-semibold">Ingresos por día</h2>
+                <h2 className="font-semibold">{chartTitle}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Ventas netas de devoluciones, sin impuestos</p>
               </div>
               <BarChart3 className="h-5 w-5 text-orange-600" />

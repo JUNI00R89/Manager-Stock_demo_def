@@ -173,11 +173,28 @@ export function canManageUsers(role?: AppRole | null): boolean {
   return role === 'owner' || role === 'business_admin';
 }
 
+/**
+ * Lista de permisos que limita a esta persona, o undefined si su rol no usa lista (dueño, administrador,
+ * cajero de tienda o comidas). Un rol personalizado usa la suya; el empleado base de hotel, servicios y
+ * bodega recibe del servidor la de su puesto (recepción, agenda u operario).
+ */
+export function rolePermissions(user: AuthUser | null | undefined): string[] | undefined {
+  if (!user) return undefined;
+  if (user.customRoleId) return user.permissions ?? [];
+  return user.role === 'cashier' && user.permissions?.length ? user.permissions : undefined;
+}
+
+/** Empleado base de hotel, servicios o bodega: trabaja en su área pero no configura el negocio. */
+export function isBaseStaff(user: AuthUser | null | undefined): boolean {
+  return !!user && !user.customRoleId && rolePermissions(user) !== undefined;
+}
+
 /** Match effective employee permissions when rendering actions. The API remains authoritative. */
 export function canPerformAction(user: AuthUser | null | undefined, permission: string): boolean {
   if (!user) return false;
   if (permission === 'inventory.count' && user.permissions?.includes('inventory.adjust')) return true;
-  if (user.customRoleId) return !!user.permissions?.includes(permission);
+  const listed = rolePermissions(user);
+  if (listed) return listed.includes(permission);
   if (user.role === 'owner' || user.role === 'business_admin') return true;
   return (
     user.role === 'cashier' &&

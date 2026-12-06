@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 
 from backend.core.context import _current_identity
 from backend.core.db import connection
-from backend.core.security import renew_session_if_due
+from backend.core.security import base_employee_permissions, renew_session_if_due
 
 PUBLIC_PATHS = {"/api/health", "/api/auth/login", "/api/auth/register", "/api/subscription/plans"}
 SESSION_PATHS = {"/api/auth/me", "/api/auth/logout", "/api/auth/logout-all", "/api/auth/me/preferences", "/api/auth/me/password", "/api/auth/me/accept-terms"}
@@ -177,7 +177,16 @@ def _cashier_allowed(path: str, method: str) -> bool:
     return False
 
 
-def _role_denial(role: str, has_custom_role: bool, path: str, method: str) -> str | None:
+def _owner_settings(path: str, method: str) -> bool:
+    """Lo que configura el negocio: se lo reserva el dueño aunque el permiso del área lo cubra."""
+    if method == "GET":
+        return False
+    if path.startswith("/api/hotel/rooms"):
+        return not path.endswith("/housekeeping")
+    return path.startswith(("/api/services/catalog", "/api/services/professionals"))
+
+
+def _role_denial(role: str, has_custom_role: bool, path: str, method: str, business_type: str | None = None) -> str | None:
     """Mensaje de rechazo por rol base, o None si el rol permite la petición."""
     if role == "superadmin":
         if not (path.startswith("/api/platform/") or path in SESSION_PATHS):
@@ -186,7 +195,12 @@ def _role_denial(role: str, has_custom_role: bool, path: str, method: str) -> st
     if path.startswith("/api/platform/"):
         return "Solo el SUPERADMIN puede administrar la plataforma."
     if role == "cashier" and not has_custom_role:
-        return None if _cashier_allowed(path, method) else "Tu rol de cajero no permite esta operación."
+        if _cashier_allowed(path, method):
+            return None
+        staff = base_employee_permissions(business_type)
+        if staff and required_permission_for_request(path, method) in staff and not _owner_settings(path, method):
+            return None
+        return "Tu rol de empleado no permite esta operación." if staff else "Tu rol de cajero no permite esta operación."
     if role == "business_admin":
         if path == "/api/business/config" and method in {"PUT", "PATCH"}:
             return "Solo el propietario puede cambiar la configuración del negocio."
@@ -269,7 +283,7 @@ async def authenticate_and_authorize(request: Request, call_next):
         if module and not _module_enabled(module, path, row["business_row_id"] is not None, row["business_type"], row["settings_json"]):
             return _forbidden("Este módulo no está habilitado en la configuración de tu negocio.")
 
-    denial = _role_denial(role, has_custom_role, path, method)
+    denial = _role_denial(role, has_custom_role, path, method, row["business_type"])
     if denial:
         return _forbidden(denial)
 

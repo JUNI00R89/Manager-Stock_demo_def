@@ -788,7 +788,18 @@ export function WarehousePurchaseOrders() {
                         <Badge variant="outline" className={statusMeta[order.status].className}>
                           {statusMeta[order.status].label}
                         </Badge>
+                        {order.approvedAt && (
+                          <Badge variant="outline" className="border-emerald-300 bg-emerald-500/10 text-emerald-700">
+                            <CheckCircle2 className="mr-1 h-3 w-3" />
+                            Aprobada
+                          </Badge>
+                        )}
                       </div>
+                      {order.approvedAt && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Aprobada por {order.approvedBy || 'sin nombre'} · {dateTime(order.approvedAt)}
+                        </p>
+                      )}
                       <p className="mt-1 text-sm text-muted-foreground">
                         {order.supplierName || 'Sin proveedor'} · {order.supplierContact || 'Sin contacto'} · Creada{' '}
                         {dateTime(order.createdAt)}
@@ -798,7 +809,7 @@ export function WarehousePurchaseOrders() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="mr-2 text-lg font-bold">{money(order.total)}</p>
-                      {order.status === 'draft' && permissions.canApprovePurchases && (
+                      {order.status === 'draft' && !order.approvedAt && permissions.canApprovePurchases && (
                         <Button
                           size="sm"
                           variant="outline"
