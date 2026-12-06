@@ -10,8 +10,10 @@ import {
   Package,
   Plus,
   Search,
+  Tag,
   Trash2,
 } from 'lucide-react';
+import { LabelsDialog } from '../components/LabelsDialog';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
 import { Layout } from '../components/Layout';
@@ -30,6 +32,8 @@ import type { Product } from '../utils/types';
 import { formatMoney as money } from '../utils/restaurantFormat';
 import { useDesignMode } from '../context/DesignModeContext';
 import { EditorialHeader, EditorialHero } from '../components/editorial/EditorialBlocks';
+import { findProductByCode, looksLikeCode } from '../utils/scanCode';
+import { useScannerKeys } from '../utils/useScannerKeys';
 
 export function Products() {
   const navigate = useNavigate();
@@ -42,6 +46,8 @@ export function Products() {
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Todas');
+  // undefined: cerrado; null: abierto sin producto elegido; id: abierto desde ese producto.
+  const [labelsFor, setLabelsFor] = useState<string | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -72,16 +78,23 @@ export function Products() {
     ],
     [businessProducts],
   );
+  // Un código leído o escrito (con el mismo criterio de la caja) muestra solo ese producto.
+  const productByCode = useMemo(
+    () => (looksLikeCode(searchTerm) ? findProductByCode(businessProducts, searchTerm) : null),
+    [businessProducts, searchTerm],
+  );
+  useScannerKeys(setSearchTerm);
   const filteredProducts = useMemo(
     () =>
       businessProducts.filter(product => {
+        if (productByCode) return product === productByCode;
         const term = searchTerm.toLocaleLowerCase('es');
         return (
           (!term || `${product.name} ${product.sku} ${product.category}`.toLocaleLowerCase('es').includes(term)) &&
           (selectedCategory === 'Todas' || product.category === selectedCategory)
         );
       }),
-    [businessProducts, searchTerm, selectedCategory],
+    [businessProducts, searchTerm, selectedCategory, productByCode],
   );
   const lowStock = businessProducts.filter(p => p.stock <= p.minStock).length;
   const inventoryValue = businessProducts.reduce((sum, p) => sum + p.stock * p.price, 0);
@@ -117,6 +130,10 @@ export function Products() {
                         Opciones del menú
                       </Button>
                     )}
+                    <Button variant="outline" size="sm" className="dash-action" onClick={() => setLabelsFor(null)}>
+                      <Tag className="mr-2 h-3.5 w-3.5" />
+                      Etiquetas
+                    </Button>
                     <Button variant="outline" size="sm" className="dash-action" onClick={() => setImportOpen(true)}>
                       <FileSpreadsheet className="mr-2 h-3.5 w-3.5" />
                       Importar desde Excel
@@ -170,6 +187,10 @@ export function Products() {
                       Opciones del menú
                     </Button>
                   )}
+                  <Button variant="outline" onClick={() => setLabelsFor(null)} className="h-11">
+                    <Tag className="mr-2 h-4 w-4" />
+                    Etiquetas
+                  </Button>
                   <Button variant="outline" onClick={() => setImportOpen(true)} className="h-11">
                     <FileSpreadsheet className="mr-2 h-4 w-4" />
                     Importar desde Excel
@@ -228,7 +249,7 @@ export function Products() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="h-11 rounded-xl pl-9"
-                placeholder="Buscar producto, SKU o categoría…"
+                placeholder="Buscar producto, SKU, categoría o escanear código…"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
@@ -341,6 +362,15 @@ export function Products() {
                       </Button>
                       <Button
                         variant="outline"
+                        onClick={() => setLabelsFor(product.id)}
+                        aria-label={`Etiqueta de ${product.name}`}
+                        title="Imprimir etiqueta con el código"
+                        className="rounded-xl"
+                      >
+                        <Tag className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
                         onClick={() => void deleteProduct(product)}
                         aria-label={`Retirar ${product.name}`}
                         className="rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
@@ -368,6 +398,12 @@ export function Products() {
           </div>
         )}
       </div>
+      <LabelsDialog
+        open={labelsFor !== undefined}
+        onOpenChange={open => !open && setLabelsFor(undefined)}
+        products={businessProducts}
+        initialProductId={labelsFor}
+      />
       <ConfirmActionDialog
         open={Boolean(productToDelete)}
         onOpenChange={open => {

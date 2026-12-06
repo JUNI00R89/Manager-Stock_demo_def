@@ -1,5 +1,7 @@
 import { uniqueRestaurantId } from '../utils/restaurantStorage';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { Product } from '../utils/types';
+import { ScanField, type ScanOutcome } from './ScanField';
 import { api, dataService, type SaleRecord, type PaymentPartRecord } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
 import { canPerformAction } from '../security/permissions';
@@ -83,6 +85,31 @@ export function SaleReturnsPanel({
           .filter(i => i.itemId === id)
           .reduce((sum, i) => sum + i.quantity, 0),
     );
+  // El catálogo solo sirve para reconocer el código; lo devuelto siempre sale de las líneas de la venta.
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  useEffect(() => {
+    if (!canReturn) return;
+    void dataService
+      .getProducts()
+      .then(setCatalog)
+      .catch(() => setCatalog([]));
+  }, [canReturn]);
+  const scanProduct = (product: Product): ScanOutcome => {
+    const candidates = sale.items.filter(i => i.id && i.productId === product.id);
+    if (!candidates.length) return { kind: 'warning', message: `${product.name} no está en esta venta.` };
+    const quantityOf = (id: number) => lines.find(l => l.itemId === id)?.quantity || 0;
+    const item = candidates.find(i => quantityOf(i.id!) + 1 <= remaining(i.id!, i.quantity));
+    if (!item)
+      return { kind: 'warning', message: `${product.name}: ya marcaste todo lo que se puede devolver de esta venta.` };
+    const id = item.id!;
+    const next = quantityOf(id) + 1;
+    setQuote(null);
+    setLines(current => {
+      const restock = current.find(l => l.itemId === id)?.restock ?? true;
+      return [...current.filter(l => l.itemId !== id), { itemId: id, quantity: next, restock }];
+    });
+    return { kind: 'added', quantity: next };
+  };
   const submit = async () => {
     setBusy(true);
     try {
@@ -173,6 +200,7 @@ export function SaleReturnsPanel({
                   />
                 </label>
               )}
+              <ScanField products={catalog} onScan={scanProduct} placeholder="Escanea lo que devuelve el cliente…" />
               <fieldset disabled={busy} className="space-y-3">
                 {sale.items
                   .filter(i => i.id && remaining(i.id, i.quantity) > 0)

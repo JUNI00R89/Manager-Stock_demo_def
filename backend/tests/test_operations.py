@@ -71,7 +71,7 @@ def run():
             delete_business_type_data(conn, account['user']['businessId'], 'services')
             assert conn.execute('SELECT sale_id FROM service_appointments WHERE id=?', (appointment['id'],)).fetchone()[0] == receipt['id']
         descriptor = c.get('/api/inventory/count-products', headers=h).json()[0]
-        assert 'stock' not in descriptor
+        assert 'stock' not in descriptor and 'barcode' in descriptor
         count_input = {'idempotencyKey': 'count-reviewed-1', 'items': [{'productId': product['id'], 'countedQuantity': 8, 'expectedMovementId': descriptor['movementId']}]}
         review = post('inventory/count-reviews', count_input)
         assert review['status'] == 'open' and c.get('/api/products', headers=h).json()[0]['stock'] == 9

@@ -11,16 +11,9 @@ import { Textarea } from '../../components/ui/textarea';
 import { dataService, type InventoryMovementRecord, type InventoryOperationRecord } from '../../services/dataService';
 import { sendOrQueue } from '../../services/offlineQueue';
 import type { Product } from '../../utils/types';
-import {
-  BarcodeScan,
-  dateTime,
-  fmtQty,
-  money,
-  PageTitle,
-  ProductSelect,
-  useWarehouseRefs,
-  withoutLine,
-} from './shared';
+import { ScanField, type ScanOutcome } from '../../components/ScanField';
+import { scanIntoLines } from './scanLines';
+import { dateTime, fmtQty, money, PageTitle, ProductSelect, useWarehouseRefs, withoutLine } from './shared';
 
 type EntryLine = {
   key: string;
@@ -91,19 +84,16 @@ export function WarehouseEntries() {
   };
   const addLine = () => setLines(current => [...current, newLine()]);
   const removeLine = (key: string) => setLines(current => withoutLine(current, key));
-  const addScannedProduct = (scanned: Product[]) => {
-    const product = scanned[0];
-    if (!product) return;
-    setLines(current => [
-      ...current,
-      {
-        ...newLine(),
-        productId: product.id,
-        unit: product.unit || '',
-        unitCost: String(product.cost ?? 0),
-        locationId: product.defaultLocationId || '',
-      },
-    ]);
+  const scanProduct = (product: Product): ScanOutcome => {
+    const next = scanIntoLines(lines, product, () => ({
+      ...newLine(),
+      productId: product.id,
+      unit: product.unit || '',
+      unitCost: String(product.cost ?? 0),
+      locationId: product.defaultLocationId || '',
+    }));
+    setLines(next.lines);
+    return { kind: 'added', quantity: next.quantity };
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -402,11 +392,13 @@ export function WarehouseEntries() {
                 </div>
                 <div>
                   <h2 className="font-semibold">Escáner de códigos</h2>
-                  <p className="text-xs text-muted-foreground">Busca por código de barras o SKU y agrega la línea.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Cada lectura suma una unidad; el mismo producto se acumula en su línea.
+                  </p>
                 </div>
               </div>
               <div className="mt-4">
-                <BarcodeScan onProducts={addScannedProduct} />
+                <ScanField products={products} onScan={scanProduct} captureWhenIdle />
               </div>
             </Card>
 
