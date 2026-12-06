@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { GraduationCap, KeyRound, LoaderCircle, MonitorSmartphone, UserRound } from 'lucide-react';
 import { Layout } from '../components/Layout';
+import { useNavigate } from 'react-router';
 import { RESTART_TOUR_EVENT } from '../components/WelcomeTour';
 import { InstallAppCard } from '../components/InstallApp';
 import { ConfirmActionDialog } from '../components/ConfirmActionDialog';
@@ -17,6 +18,7 @@ import { toastError } from '../utils/notifications';
 /** Own account: change the password and sign out other devices. Open to every business role, cashiers included. */
 export function Account() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -163,7 +165,11 @@ export function Account() {
             variant="ghost"
             size="sm"
             className="text-muted-foreground"
-            onClick={() => window.dispatchEvent(new Event(RESTART_TOUR_EVENT))}
+            onClick={() => {
+              // El tutorial vive en el marco, que no se remonta al navegar: primero al inicio, luego el aviso.
+              navigate('/dashboard');
+              window.dispatchEvent(new Event(RESTART_TOUR_EVENT));
+            }}
           >
             <GraduationCap size={16} />
             Ver el tutorial otra vez
