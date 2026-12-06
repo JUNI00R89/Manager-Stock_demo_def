@@ -4,7 +4,10 @@ import type { Product } from './types';
  * El producto de una lectura. El código se compara tal cual, como texto: «0770…» y «770…» son distintos.
  * Después el SKU (sin importar mayúsculas) y los códigos adicionales.
  */
-export function findProductByCode(products: Product[], code: string): Product | null {
+/** Lo que hace falta para reconocer un producto por su código. */
+export type Scannable = Pick<Product, 'name'> & Partial<Pick<Product, 'barcode' | 'sku' | 'codigosBarras'>>;
+
+export function findProductByCode<P extends Scannable>(products: P[], code: string): P | null {
   const value = code.trim();
   if (!value) return null;
   const sku = value.toLowerCase();

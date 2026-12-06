@@ -5,7 +5,8 @@ export type ScanResult =
   | { kind: 'added'; name: string; quantity: number; at: number }
   | { kind: 'unknown'; code: string; at: number }
   | { kind: 'noStock'; name: string; stock: number; at: number }
-  | { kind: 'options'; name: string; at: number };
+  | { kind: 'options'; name: string; at: number }
+  | { kind: 'warning'; message: string; at: number };
 
 interface ScanStatusProps {
   /** Dónde caerá la próxima lectura. Sin él (dentro de un diálogo) solo se muestra el resultado. */
@@ -14,12 +15,14 @@ interface ScanStatusProps {
   onFocusSearch: () => void;
   /** Solo si el usuario puede crear productos. */
   onCreate?: (code: string) => void;
+  /** Hay atajo F2 al buscador (punto de venta). */
+  f2?: boolean;
 }
 
 const units = (n: number) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
 
 /** Debajo del buscador: si el lector está listo y qué pasó con la última lectura. */
-export function ScanStatus({ target, result, onFocusSearch, onCreate }: ScanStatusProps) {
+export function ScanStatus({ target, result, onFocusSearch, onCreate, f2 = false }: ScanStatusProps) {
   const ready = target !== 'paused';
   return (
     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -32,10 +35,12 @@ export function ScanStatus({ target, result, onFocusSearch, onCreate }: ScanStat
               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
               : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'
           }`}
-          title="El lector de códigos escribe en el buscador. F2 lleva el cursor ahí."
+          title={`El lector de códigos escribe en el campo de escaneo.${f2 ? ' F2 lleva el cursor ahí.' : ''}`}
         >
           <ScanLine size={14} />
-          {ready ? 'Lector listo · F2' : 'Lector en pausa: el cursor está en otro campo. Toca aquí o pulsa F2'}
+          {ready
+            ? `Lector listo${f2 ? ' · F2' : ''}`
+            : `Lector en pausa: el cursor está en otro campo. Toca aquí${f2 ? ' o pulsa F2' : ''}`}
         </button>
       )}
       <div role="status" aria-live="polite" className="min-h-[1.5rem] text-sm">
@@ -73,6 +78,14 @@ export function ScanStatus({ target, result, onFocusSearch, onCreate }: ScanStat
             {result.stock < 1
               ? `Sin existencias: ${result.name}`
               : `Sin existencias suficientes: ${result.name} (hay ${units(result.stock)} y ya están en el carrito)`}
+          </span>
+        )}
+        {result?.kind === 'warning' && (
+          <span
+            key={result.at}
+            className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300"
+          >
+            <AlertTriangle size={16} /> {result.message}
           </span>
         )}
         {result?.kind === 'options' && (

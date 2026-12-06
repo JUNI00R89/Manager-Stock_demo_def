@@ -783,6 +783,7 @@ export function POS() {
               result={scan}
               onFocusSearch={() => document.getElementById('pos-search')?.focus()}
               onCreate={canPerformAction(user, 'catalog.create') ? setCreatingCode : undefined}
+              f2
             />
             <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               {categories.map(cat => (
