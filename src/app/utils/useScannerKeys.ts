@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-// El lector Bluetooth teclea una tecla cada ~36 ms; una persona rara vez baja de 80 ms.
-const MAX_GAP_MS = 60;
-const MIN_LENGTH = 3;
+// El lector Bluetooth teclea una tecla cada ~36 ms, pero el enlace puede retrasar algunas (medido hasta ~65 ms).
+// Una persona que escribe con calma pasa de 100 ms entre teclas.
+const MAX_GAP_MS = 100;
+const MIN_LENGTH = 4;
 
 function isEditable(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;

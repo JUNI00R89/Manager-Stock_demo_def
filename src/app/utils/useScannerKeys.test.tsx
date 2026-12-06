@@ -37,6 +37,13 @@ describe('lecturas del lector cuando ningún campo tiene el cursor', () => {
     expect(onCode.mock.calls.map(call => call[0])).toEqual(codes);
   });
 
+  it('tolera un enlace Bluetooth más lento (teclas cada 80 ms)', () => {
+    const onCode = vi.fn();
+    render(<Probe onCode={onCode} />);
+    type('7700000003', 80);
+    expect(onCode).toHaveBeenCalledWith('7700000003');
+  });
+
   it('la escritura lenta de una persona no cuenta como lectura', () => {
     const onCode = vi.fn();
     render(<Probe onCode={onCode} />);

@@ -39,7 +39,14 @@ export function LabelsDialog({ open, onOpenChange, products, initialProductId }:
     setSearch('');
   }, [open, initialProductId]);
 
-  const rows = useMemo(() => products.map(product => ({ product, ...codeOf(product) })), [products]);
+  // El producto desde el que se abrió va primero, para no tener que buscarlo.
+  const rows = useMemo(
+    () =>
+      [...products]
+        .sort((a, b) => Number(b.id === initialProductId) - Number(a.id === initialProductId))
+        .map(product => ({ product, ...codeOf(product) })),
+    [products, initialProductId],
+  );
   const term = search.trim().toLowerCase();
   const visible = rows.filter(
     row => !term || row.product.name.toLowerCase().includes(term) || row.code.value.toLowerCase().includes(term),
