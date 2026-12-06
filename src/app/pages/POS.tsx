@@ -10,7 +10,7 @@ import {
   type OptionGroup,
 } from '../services/productOptions';
 import { customerCredit, type Customer, type CustomerCredit } from '../services/commerce';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layout } from '../components/Layout';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -67,6 +67,10 @@ import { imagesEnabled, productImageUrl } from '../utils/productImage';
 import { toastError } from '../utils/notifications';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../components/ui/dialog';
 import { BarcodeScanner } from '../components/BarcodeScanner';
+import { QuickProductForm } from '../components/QuickProductForm';
+import { ScanStatus, type ScanResult } from '../components/ScanStatus';
+import { findProductByCode, looksLikeCode } from '../utils/scanCode';
+import { useScannerKeys, useScannerTarget } from '../utils/useScannerKeys';
 import { quickCashAmounts } from '../utils/quickCash';
 import { formatMoney as money } from '../utils/restaurantFormat';
 import { tillBreakdown } from '../utils/paymentLabel';
@@ -123,6 +127,9 @@ export function POS() {
   const [processingPayment, setProcessingPayment] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
+  // Copia al día del carrito: dos lecturas seguidas no deben partir de la misma versión vieja.
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
   const [optionGroups, setOptionGroups] = useState<OptionGroup[]>([]);
   const [picking, setPicking] = useState<{ product: Product; quantity: number } | null>(null);
   useEffect(() => {
@@ -159,6 +166,8 @@ export function POS() {
   const [discountInput, setDiscountInput] = useState('');
   const [showGlobalDiscount, setShowGlobalDiscount] = useState(false);
   const [activeCategory, setActiveCategory] = useState('Todos');
+  const [scan, setScan] = useState<ScanResult | null>(null);
+  const [creatingCode, setCreatingCode] = useState<string | null>(null);
 
   const TAX_RATE = config?.taxRate ?? dataService.defaultTaxRate;
 
@@ -267,40 +276,43 @@ export function POS() {
   });
   const showPhotos = imagesEnabled(config);
 
-  const productQuantity = (productId: string) =>
-    cart.reduce((sum, item) => sum + (item.productId === productId ? item.quantity : 0), 0);
+  const productQuantity = (productId: string, items: CartItem[] = cartRef.current) =>
+    items.reduce((sum, item) => sum + (item.productId === productId ? item.quantity : 0), 0);
 
-  const addToCart = (product: Product, quantity = 1, options?: string[]) => {
+  /** Qué pasó: se añadió, faltan existencias o primero hay que elegir opciones. */
+  const addToCart = (product: Product, quantity = 1, options?: string[]): 'added' | 'noStock' | 'options' => {
     const groups = groupsForProduct(optionGroups, product.id);
     if (!options && groups.length) {
       setPicking({ product, quantity });
-      return;
+      return 'options';
     }
     const chosen = [...(options ?? [])].sort();
     const key = chosen.length ? `${product.id}|${chosen.join(',')}` : product.id;
     // Stock is shared by every line of the product, whatever its options.
     if (productQuantity(product.id) + quantity > product.stock) {
       toast.error(product.stock < 1 ? 'Producto sin stock' : 'Sin stock suficiente');
-      return;
+      return 'noStock';
     }
-    if (cart.some(item => keyOf(item) === key)) {
-      setCart(cart.map(item => (keyOf(item) === key ? { ...item, quantity: item.quantity + quantity } : item)));
-    } else {
-      setCart([
-        ...cart,
-        {
-          productId: product.id,
-          name: product.name,
-          price: product.price + optionsPrice(groups, chosen),
-          quantity,
-          sku: product.sku,
-          discount: 0,
-          options: chosen,
-          optionsLabel: optionsLabel(groups, chosen),
-          lineKey: key,
-        },
-      ]);
-    }
+    const current = cartRef.current;
+    const next = current.some(item => keyOf(item) === key)
+      ? current.map(item => (keyOf(item) === key ? { ...item, quantity: item.quantity + quantity } : item))
+      : [
+          ...current,
+          {
+            productId: product.id,
+            name: product.name,
+            price: product.price + optionsPrice(groups, chosen),
+            quantity,
+            sku: product.sku,
+            discount: 0,
+            options: chosen,
+            optionsLabel: optionsLabel(groups, chosen),
+            lineKey: key,
+          },
+        ];
+    cartRef.current = next;
+    setCart(next);
+    return 'added';
   };
 
   const updateQuantity = (key: string, delta: number) => {
@@ -550,19 +562,33 @@ export function POS() {
     if (product) addToCart(product);
   };
 
-  const handleManualBarcode = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      const code = searchTerm.trim();
-      const product = products.find(
-        p => p.barcode === code || p.sku.toLowerCase() === code.toLowerCase() || p.codigosBarras?.includes(code),
-      );
-      if (product) {
-        addToCart(product);
-        setSearchTerm('');
-        toast.success(`${product.name} añadido por código de barras`);
-      }
+  /** Una lectura del lector: el mensaje se muestra junto con el carrito ya actualizado (mismo render). */
+  const handleScan = (code: string) => {
+    const product = findProductByCode(products, code);
+    const at = Date.now();
+    if (!product) {
+      setScan({ kind: 'unknown', code: code.trim(), at });
+      return;
     }
+    const outcome = addToCart(product);
+    if (outcome === 'added') setScan({ kind: 'added', name: product.name, quantity: productQuantity(product.id), at });
+    else if (outcome === 'noStock') setScan({ kind: 'noStock', name: product.name, stock: product.stock, at });
+    else setScan({ kind: 'options', name: product.name, at });
   };
+
+  const handleManualBarcode = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    const code = searchTerm.trim();
+    // Un nombre como «arroz» se queda como búsqueda; un código se lee aunque no exista.
+    if (!code || (!findProductByCode(products, code) && !(looksLikeCode(code) && !filteredProducts.length))) return;
+    e.preventDefault();
+    handleScan(code);
+    setSearchTerm('');
+  };
+
+  // Lecturas que llegan sin el cursor en el buscador. En la apertura o el cierre de turno no se vende.
+  useScannerKeys(handleScan, !showScanner && !(showOpenTurn && !pendingPayment) && !showCloseTurn);
+  const scanTarget = useScannerTarget('pos-search');
 
   // Open turn dialog
   if (showOpenTurn && !pendingPayment) {
@@ -752,6 +778,13 @@ export function POS() {
                 className="pl-10 pr-10 h-11"
               />
             </div>
+            <ScanStatus
+              target={scanTarget}
+              result={scan}
+              onFocusSearch={() => document.getElementById('pos-search')?.focus()}
+              onCreate={canPerformAction(user, 'catalog.create') ? setCreatingCode : undefined}
+              f2
+            />
             <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               {categories.map(cat => (
                 <button
@@ -1265,6 +1298,30 @@ export function POS() {
       </div>
 
       {/* Receipt dialog */}
+      <Dialog open={!!creatingCode} onOpenChange={open => !open && setCreatingCode(null)}>
+        <DialogContent className="border-gray-700 bg-gray-900 text-white">
+          <DialogHeader>
+            <DialogTitle>Crear producto</DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Con el código {creatingCode}. Al guardarlo se añade a la venta.
+            </DialogDescription>
+          </DialogHeader>
+          {creatingCode && (
+            <QuickProductForm
+              barcode={creatingCode}
+              onCancel={() => setCreatingCode(null)}
+              onCreated={created => {
+                setProducts(prev => [...prev.filter(p => p.id !== created.id), created]);
+                setCreatingCode(null);
+                const outcome = addToCart(created);
+                if (outcome === 'added')
+                  setScan({ kind: 'added', name: created.name, quantity: productQuantity(created.id), at: Date.now() });
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!pendingPayment && !processingPayment && !showReceipt}>
         <DialogContent>
           <DialogHeader>

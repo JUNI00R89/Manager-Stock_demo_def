@@ -20,6 +20,7 @@ import type { Product } from '../../utils/types';
 
 import { HotelPaymentsPanel } from './HotelPaymentsPanel';
 import { uniqueRestaurantId } from '../../utils/restaurantStorage';
+import { ScanField, type ScanOutcome } from '../../components/ScanField';
 
 const money = (value: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 }).format(value);
@@ -91,6 +92,18 @@ export function HotelAccountDialog({
       active = false;
     };
   }, [id, storageKey, clearPending]);
+
+  // El lector elige el producto; leerlo otra vez suma uno. El cargo se confirma con «Cargar a cuenta».
+  const scanProduct = (product: Product): ScanOutcome => {
+    if (pending) return { kind: 'warning', message: 'Hay una carga pendiente de confirmación. Reinténtala primero.' };
+    if (product.stock <= 0) return { kind: 'noStock', stock: product.stock };
+    const next = product.id === productId ? (Number(quantity) || 0) + 1 : 1;
+    setProductId(product.id);
+    setQuantity(String(next));
+    if (next > product.stock)
+      return { kind: 'warning', message: `${product.name}: llevas ${next} y solo hay ${product.stock} disponibles.` };
+    return { kind: 'added', quantity: next };
+  };
 
   const add = async () => {
     if (submitting.current) return;
@@ -263,6 +276,7 @@ export function HotelAccountDialog({
                       Hay una carga pendiente de confirmación. Reinténtala antes de registrar otra.
                     </p>
                   )}
+                  <ScanField products={products} onScan={scanProduct} />
                   <div>
                     <Label htmlFor="hotel-product">Producto</Label>
                     <select

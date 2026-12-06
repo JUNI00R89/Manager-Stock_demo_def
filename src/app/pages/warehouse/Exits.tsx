@@ -16,8 +16,9 @@ import {
 } from '../../services/dataService';
 import { sendOrQueue } from '../../services/offlineQueue';
 import type { Product } from '../../utils/types';
+import { ScanField, type ScanOutcome } from '../../components/ScanField';
+import { outgoingOutcome, scanIntoLines } from './scanLines';
 import {
-  BarcodeScan,
   dateOnly,
   dateTime,
   fmtQty,
@@ -95,9 +96,15 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
     updateLine(key, { productId, unit: product?.unit || '', lotId: '' });
   };
   const removeLine = (key: string) => setLines(current => withoutLine(current, key));
-  const addScannedProduct = (scanned: Product[]) => {
-    const product = scanned[0];
-    if (product) setLines(current => [...current, { ...newLine(), productId: product.id, unit: product.unit || '' }]);
+  const scanProduct = (product: Product): ScanOutcome => {
+    if (product.stock <= 0) return { kind: 'noStock', stock: product.stock };
+    const next = scanIntoLines(lines, product, () => ({
+      ...newLine(),
+      productId: product.id,
+      unit: product.unit || '',
+    }));
+    setLines(next.lines);
+    return outgoingOutcome(product, next.quantity);
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -368,11 +375,13 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
                 </div>
                 <div>
                   <h2 className="font-semibold">Escáner de códigos</h2>
-                  <p className="text-xs text-muted-foreground">Busca por código de barras o SKU y agrega la línea.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Cada lectura suma una unidad; el mismo producto se acumula en su línea.
+                  </p>
                 </div>
               </div>
               <div className="mt-4">
-                <BarcodeScan onProducts={addScannedProduct} />
+                <ScanField products={products} onScan={scanProduct} captureWhenIdle />
               </div>
             </Card>
 

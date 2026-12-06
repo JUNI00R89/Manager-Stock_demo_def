@@ -1,36 +1,71 @@
 import { Link } from 'react-router';
 import { installHelp, useInstallMode } from '../services/installApp';
 import { installWithNotice } from '../components/InstallApp';
-import { ArrowLeft, Download, Monitor, Smartphone, Apple, Laptop, Globe, CheckCircle2, Clock3 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Download,
+  Monitor,
+  Smartphone,
+  Apple,
+  Laptop,
+  Globe,
+  CheckCircle2,
+  Clock3,
+  ScanLine,
+} from 'lucide-react';
 
-const platforms = [
-  {
-    name: 'Windows',
-    format: 'Instalador .exe o .msi',
-    icon: Monitor,
-    status: 'Próximamente',
-    detail: 'El instalador de escritorio todavía no se ha generado ni firmado.',
-  },
+// Los instaladores se publican en GitHub Releases. «latest» es la última versión publicada (no la de prueba);
+// cada versión debe llevar los archivos con estos mismos nombres para que los enlaces no cambien.
+const RELEASES = 'https://github.com/JUNI00R89/Manager-Stock_demo_def/releases/latest/download';
+
+interface Platform {
+  name: string;
+  format: string;
+  icon: typeof Monitor;
+  status: string;
+  detail: string;
+  download?: { url: string; label: string };
+}
+
+const platforms: Platform[] = [
   {
     name: 'Android',
-    format: 'APK firmado / Google Play',
+    format: 'APK · Android 7 o superior',
     icon: Smartphone,
-    status: 'No disponible',
-    detail: 'No se ha verificado un paquete Android listo para distribuir.',
+    status: 'Disponible',
+    detail:
+      'Manager Stock en el celular o la tablet, conectado a tu cuenta. Al abrir el archivo, Android puede pedir permiso para instalar apps de este origen.',
+    download: { url: `${RELEASES}/Manager-Stock-Android.apk`, label: 'Descargar Manager Stock para Android' },
   },
   {
-    name: 'iOS',
-    format: 'App Store / TestFlight',
+    name: 'Lector de códigos',
+    format: 'APK · Android 9 o superior con Bluetooth',
+    icon: ScanLine,
+    status: 'Disponible',
+    detail:
+      'Convierte el celular en lector de códigos de barras y QR para la caja del computador, por Bluetooth y sin internet. Algunos fabricantes no habilitan el modo teclado Bluetooth.',
+    download: { url: `${RELEASES}/Lector-Manager-Stock.apk`, label: 'Descargar el lector de códigos' },
+  },
+  {
+    name: 'Windows',
+    format: 'Instalador .exe',
+    icon: Monitor,
+    status: 'Próximamente',
+    detail: 'Mientras tanto, instala la app web desde el navegador: en el computador funciona igual.',
+  },
+  {
+    name: 'iPhone y iPad',
+    format: 'App Store',
     icon: Apple,
     status: 'No disponible',
-    detail: 'La publicación requiere una compilación iOS, certificados y distribución autorizada.',
+    detail: 'Usa la app web: en Safari, Compartir → Agregar a inicio.',
   },
   {
     name: 'Linux',
     format: 'AppImage / DEB',
     icon: Laptop,
     status: 'Próximamente',
-    detail: 'Todavía no hay paquetes Linux construidos y probados.',
+    detail: 'Mientras tanto, instala la app web desde el navegador.',
   },
 ];
 
@@ -52,19 +87,20 @@ export function Downloads() {
           </span>
           <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">MANAGER STOCK en tus dispositivos.</h1>
           <p className="mt-4 text-base leading-7 text-slate-600">
-            La app web ya se puede instalar en cualquier computador, celular o tablet. Los instaladores nativos se
-            publicarán cuando cada paquete exista y haya sido verificado.
+            La app web se instala en cualquier computador, celular o tablet. En Android también puedes descargar la app
+            y el lector de códigos.
           </p>
         </header>
         <WebAppCard />
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">Instaladores nativos</h2>
+        <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">Instaladores</h2>
         <section className="mt-4 grid gap-4 sm:grid-cols-2">
           {platforms.map(platform => {
             const Icon = platform.icon;
-            const available = false;
+            const available = !!platform.download;
             return (
               <article
                 key={platform.name}
+                aria-label={platform.name}
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
               >
                 <div className="flex items-start justify-between gap-4">
@@ -80,7 +116,18 @@ export function Downloads() {
                 <h2 className="mt-4 text-xl font-bold">{platform.name}</h2>
                 <p className="mt-1 text-sm font-medium text-slate-500">{platform.format}</p>
                 <p className="mt-3 min-h-12 text-sm leading-6 text-slate-600">{platform.detail}</p>
-                <ButtonPlaceholder available={available} />
+                {platform.download ? (
+                  <a
+                    href={platform.download.url}
+                    className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800"
+                  >
+                    <Download size={16} /> {platform.download.label}
+                  </a>
+                ) : (
+                  <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-sm font-semibold text-slate-500">
+                    Sin archivo de instalación
+                  </p>
+                )}
               </article>
             );
           })}
@@ -106,19 +153,11 @@ export function Downloads() {
           </div>
         </section>
         <p className="mt-6 text-xs leading-5 text-slate-500">
-          Estado actual: la app web está disponible; todavía no hay instaladores firmados ni publicaciones en tiendas de
-          aplicaciones.
+          Los archivos APK se instalan fuera de Google Play: descárgalos solo desde esta página. Todavía no hay
+          publicaciones en tiendas de aplicaciones.
         </p>
       </div>
     </main>
-  );
-}
-
-function ButtonPlaceholder({ available }: { available: boolean }) {
-  return (
-    <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-sm font-semibold text-slate-500">
-      {available ? 'Descarga disponible' : 'Sin archivo de instalación'}
-    </p>
   );
 }
 

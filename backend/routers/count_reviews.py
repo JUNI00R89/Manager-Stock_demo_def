@@ -31,7 +31,7 @@ def review_out(conn, row):
 @router.get('/count-products')
 def count_products(search: str = Query(default='', max_length=120)):
     with connection() as conn:
-        rows = conn.execute('SELECT id,name,sku,unit FROM products WHERE business_id=? AND active=1 AND (name LIKE ? OR sku LIKE ?) ORDER BY name LIMIT 500', (current_business_id(), '%' + search + '%', '%' + search + '%')).fetchall()
+        rows = conn.execute('SELECT id,name,sku,unit,barcode FROM products WHERE business_id=? AND active=1 AND (name LIKE ? OR sku LIKE ?) ORDER BY name LIMIT 500', (current_business_id(), '%' + search + '%', '%' + search + '%')).fetchall()
         return [{**dict(r), 'movementId': movement_version(conn, r['id'])} for r in rows]
 
 

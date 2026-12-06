@@ -38,12 +38,16 @@ import {
   useWarehouseRefs,
   withoutLine,
 } from './shared';
+import { ScanField, type ScanOutcome } from '../../components/ScanField';
 
 type ReplenishmentItem = Product & { suggestedQuantity: number; lastCost: number; estimatedCost: number };
 
 type OrderLine = { key: string; productId: string; quantity: string; unitCost: string; unit: string };
 type ReceiveLine = {
   itemId: number;
+  productId: string;
+  /** Ya se leyó con el lector: la cantidad cuenta lo leído, no lo pendiente. */
+  scanned?: boolean;
   productName: string;
   productUnit: string;
   pending: number;
@@ -269,6 +273,7 @@ export function WarehousePurchaseOrders() {
         .filter(item => item.pendingQuantity > 0)
         .map(item => ({
           itemId: item.id,
+          productId: item.productId,
           productName: item.productName,
           productUnit: item.productUnit,
           pending: item.pendingQuantity,
@@ -283,6 +288,18 @@ export function WarehousePurchaseOrders() {
   };
   const updateReceiveLine = (itemId: number, patch: Partial<ReceiveLine>) =>
     setReceiveLines(current => current.map(line => (line.itemId === itemId ? { ...line, ...patch } : line)));
+  const scanReceive = (product: Product): ScanOutcome => {
+    const line = receiveLines.find(item => item.productId === product.id);
+    if (!line) return { kind: 'warning', message: `${product.name} no está pendiente en esta orden.` };
+    const quantity = line.scanned ? (Number(line.quantity) || 0) + 1 : 1;
+    updateReceiveLine(line.itemId, { quantity: String(quantity), scanned: true });
+    if (quantity > line.pending)
+      return {
+        kind: 'warning',
+        message: `${product.name}: llevas ${fmtQty(quantity)} y la orden solo tiene ${fmtQty(line.pending)} pendientes.`,
+      };
+    return { kind: 'added', quantity };
+  };
   const submitReceive = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!receiving) return;
@@ -448,6 +465,10 @@ export function WarehousePurchaseOrders() {
                     className="h-10 rounded-xl bg-card"
                   />
                 </div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Escanear lo que llegó: la primera lectura pone 1 y cada una suma 1</Label>
+                <ScanField products={products} onScan={scanReceive} captureWhenIdle />
               </div>
               <div className="space-y-3">
                 {receiveLines.map(line => (

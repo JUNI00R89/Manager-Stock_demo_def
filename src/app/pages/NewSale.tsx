@@ -24,6 +24,7 @@ import type { Product } from '../utils/types';
 import { formatMoney as money } from '../utils/restaurantFormat';
 import { CustomerPicker } from '../components/CustomerPicker';
 import type { Customer } from '../services/commerce';
+import { ScanField, type ScanOutcome } from '../components/ScanField';
 
 type CartItem = { product: Product; quantity: number };
 
@@ -77,6 +78,16 @@ export function NewSale() {
     });
     setSelectedProductId('');
     setQuantity('1');
+  };
+  const scanProduct = (product: Product): ScanOutcome => {
+    const next = (items.find(item => item.product.id === product.id)?.quantity || 0) + 1;
+    if (next > product.stock) return { kind: 'noStock', stock: product.stock };
+    setItems(prev =>
+      prev.some(item => item.product.id === product.id)
+        ? prev.map(item => (item.product.id === product.id ? { ...item, quantity: next } : item))
+        : [...prev, { product, quantity: 1 }],
+    );
+    return { kind: 'added', quantity: next };
   };
   const updateQuantity = (productId: string, next: number) => {
     const current = items.find(item => item.product.id === productId);
@@ -165,6 +176,9 @@ export function NewSale() {
                   <h2 className="font-semibold">Agregar productos</h2>
                   <p className="text-sm text-muted-foreground">Selecciona una referencia y la cantidad.</p>
                 </div>
+              </div>
+              <div className="mb-4">
+                <ScanField products={products} onScan={scanProduct} captureWhenIdle />
               </div>
               <div className="grid gap-3 sm:grid-cols-[1fr_120px_auto]">
                 <div className="space-y-2">
