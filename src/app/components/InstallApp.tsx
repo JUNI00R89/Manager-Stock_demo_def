@@ -32,10 +32,10 @@ function IosStepsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 }
 
 /**
- * Botón compacto (encabezado e inicio de sesión). Solo aparece cuando instalar es un clic,
+ * Botón compacto del encabezado. Solo aparece cuando instalar es un clic,
  * o en iPhone/iPad, que nunca avisa y necesita los pasos.
  */
-export function InstallAppButton({ variant = 'header' }: { variant?: 'header' | 'login' }) {
+export function InstallAppButton() {
   const mode = useInstallMode();
   const [showSteps, setShowSteps] = useState(false);
   const ios = mode === 'manual' && installHelp().ios;
@@ -44,29 +44,22 @@ export function InstallAppButton({ variant = 'header' }: { variant?: 'header' | 
   const onClick = () => (ios ? setShowSteps(true) : void installWithNotice());
   return (
     <>
-      {variant === 'header' ? (
-        <button
-          type="button"
-          onClick={onClick}
-          title="Instalar la aplicación en este equipo"
-          aria-label="Instalar la aplicación"
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-primary sm:border sm:border-border sm:px-3 sm:py-1.5"
-        >
-          <Download size={18} />
-          <span className="hidden text-xs font-medium sm:inline">Instalar app</span>
-        </button>
-      ) : (
-        <Button type="button" variant="outline" onClick={onClick} className="mt-4 h-11 w-full rounded-3xl">
-          <Download className="mr-2 h-4 w-4" />
-          Instalar la aplicación en este equipo
-        </Button>
-      )}
+      <button
+        type="button"
+        onClick={onClick}
+        title="Instalar la aplicación en este equipo"
+        aria-label="Instalar la aplicación"
+        className="flex flex-shrink-0 items-center gap-1.5 rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-primary sm:border sm:border-border sm:px-3 sm:py-1.5"
+      >
+        <Download size={18} />
+        <span className="hidden text-xs font-medium sm:inline">Instalar app</span>
+      </button>
       {ios && <IosStepsDialog open={showSteps} onOpenChange={setShowSteps} />}
     </>
   );
 }
 
-/** Tarjeta de Mi cuenta: siempre dice cómo instalar, o que ya está instalada. */
+/** Tarjeta de Mi cuenta y Configuración: siempre dice cómo instalar, o que ya está instalada. */
 export function InstallAppCard() {
   const mode = useInstallMode();
   // En la app de escritorio o Android ya se está usando una app: no hay nada que instalar.

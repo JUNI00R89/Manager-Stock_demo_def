@@ -87,7 +87,26 @@ function visibleRect(selector?: string): DOMRect | null {
 }
 
 const CARD_WIDTH = 320;
+// shortcut: alto aproximado del globo (el texto más largo); medirlo si un paso nuevo es mucho más largo.
+const CARD_HEIGHT = 220;
 const GAP = 12;
+
+type CardPosition = { top?: number; bottom?: number; left: number };
+
+/** Debajo del elemento si cabe; si no, encima; si tampoco (el menú lateral), al lado; y siempre dentro de la pantalla. */
+export function cardPosition(rect: DOMRect, screen: { width: number; height: number }): CardPosition {
+  const centered = Math.min(
+    Math.max(GAP, rect.left + rect.width / 2 - CARD_WIDTH / 2),
+    screen.width - CARD_WIDTH - GAP,
+  );
+  const left = Math.max(GAP, centered);
+  if (rect.bottom + GAP + CARD_HEIGHT <= screen.height) return { top: rect.bottom + GAP, left };
+  if (rect.top - GAP - CARD_HEIGHT >= 0) return { bottom: screen.height - rect.top + GAP, left };
+  const lowest = Math.max(GAP, screen.height - CARD_HEIGHT - GAP);
+  if (rect.right + GAP + CARD_WIDTH <= screen.width)
+    return { top: Math.min(Math.max(GAP, rect.top), lowest), left: rect.right + GAP };
+  return { top: lowest, left };
+}
 
 export function WelcomeTour() {
   const { user } = useAuth();
@@ -134,18 +153,10 @@ export function WelcomeTour() {
   if (!step || index === null) return null;
   const last = index === steps.length - 1;
 
-  // Debajo del elemento si cabe; si no, encima. Sin elemento visible, al centro.
-  let position: CSSProperties = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
-  if (rect) {
-    const left = Math.min(
-      Math.max(GAP, rect.left + rect.width / 2 - CARD_WIDTH / 2),
-      window.innerWidth - CARD_WIDTH - GAP,
-    );
-    position =
-      rect.bottom + 220 < window.innerHeight
-        ? { top: rect.bottom + GAP, left }
-        : { bottom: window.innerHeight - rect.top + GAP, left };
-  }
+  // Sin elemento visible, al centro.
+  const position: CSSProperties = rect
+    ? cardPosition(rect, { width: window.innerWidth, height: window.innerHeight })
+    : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
 
   return (
     <div className="fixed inset-0 z-[70]">
