@@ -472,7 +472,7 @@ export function LandingPage() {
               },
               {
                 q: '¿Puedo descargar ahora la aplicación para Windows?',
-                a: 'El instalador todavía está en preparación. Por ahora, el botón de descarga conduce a la pantalla de inicio de sesión.',
+                a: 'Todavía no: el instalador de Windows está en preparación. Mientras tanto, instala la app web desde el navegador; en Descargas también están la app de Android y el lector de códigos.',
               },
               {
                 q: '¿Los planes ya tienen precios definidos?',
