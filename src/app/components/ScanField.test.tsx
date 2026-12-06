@@ -39,6 +39,7 @@ describe('campo de escaneo común', () => {
     scan('770123456786'); // el mismo EAN-13 leído como UPC-A
     expect(screen.getByTestId('lines')).toHaveTextContent('{"a":2}');
     expect(screen.getByRole('status')).toHaveTextContent('Añadido: Caja grande · 2 unidades');
+    expect(screen.getByRole('status')).not.toHaveTextContent('carrito');
     expect(screen.getByRole('textbox', { name: /Escanear código/ })).toHaveValue('');
   });
 

@@ -2,7 +2,8 @@ import { AlertTriangle, CheckCircle2, CircleSlash, ScanLine, SlidersHorizontal }
 
 /** Lo que pasó con la última lectura. `at` distingue dos lecturas iguales seguidas. */
 export type ScanResult =
-  | { kind: 'added'; name: string; quantity: number; at: number }
+  /** inCart: false fuera de la caja (bodega, devoluciones…), donde no hay carrito. */
+  | { kind: 'added'; name: string; quantity: number; at: number; inCart?: boolean }
   | { kind: 'unknown'; code: string; at: number }
   | { kind: 'noStock'; name: string; stock: number; at: number }
   | { kind: 'options'; name: string; at: number }
@@ -49,7 +50,8 @@ export function ScanStatus({ target, result, onFocusSearch, onCreate, f2 = false
             key={result.at}
             className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300"
           >
-            <CheckCircle2 size={16} /> Añadido: {result.name} · {units(result.quantity)} en el carrito
+            <CheckCircle2 size={16} /> Añadido: {result.name} · {units(result.quantity)}
+            {result.inCart === false ? '' : ' en el carrito'}
           </span>
         )}
         {result?.kind === 'unknown' && (

@@ -44,7 +44,8 @@ export function ScanField<P extends Scannable>({
     const product = findProductByCode(products, value);
     if (!product) return setResult({ kind: 'unknown', code: value, at });
     const outcome = onScan(product);
-    if (outcome.kind === 'added') setResult({ kind: 'added', name: product.name, quantity: outcome.quantity, at });
+    if (outcome.kind === 'added')
+      setResult({ kind: 'added', name: product.name, quantity: outcome.quantity, at, inCart: false });
     else if (outcome.kind === 'noStock') setResult({ kind: 'noStock', name: product.name, stock: outcome.stock, at });
     else setResult({ kind: 'warning', message: outcome.message, at });
   };
