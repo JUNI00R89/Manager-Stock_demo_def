@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const changePassword = vi.fn(async () => ({ ok: true, closedSessions: 2 }));
 const logoutAll = vi.fn(async () => ({ ok: true, closedSessions: 3 }));
+const navigate = vi.fn();
+
+vi.mock('react-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('react-router')>()),
+  useNavigate: () => navigate,
+}));
 
 vi.mock('../components/Layout', () => ({ Layout: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('../services/dataService', () => ({ authService: { changePassword, logoutAll } }));
@@ -49,5 +55,16 @@ describe('Mi cuenta', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cerrar las demás sesiones' }));
 
     await waitFor(() => expect(logoutAll).toHaveBeenCalled());
+  });
+
+  it('repetir el tutorial lleva al inicio y lo empieza desde el primer paso', () => {
+    const restarted = vi.fn();
+    window.addEventListener('manager-stock-restart-tour', restarted);
+    render(<Account />);
+    fireEvent.click(screen.getByRole('button', { name: /Ver el tutorial otra vez/ }));
+
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+    expect(restarted).toHaveBeenCalled();
+    window.removeEventListener('manager-stock-restart-tour', restarted);
   });
 });
