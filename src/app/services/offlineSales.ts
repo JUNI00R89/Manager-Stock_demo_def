@@ -3,7 +3,7 @@
  *
  * Se guardan en este equipo y se envían al servidor cuando vuelve internet, con la
  * misma clave de idempotencia: si una venta ya había llegado, el servidor devuelve
- * la existente en lugar de duplicarla. Solo efectivo y pago digital con la caja abierta.
+ * la existente en lugar de duplicarla. Con la caja abierta y sin fiado.
  */
 import type { CreateSaleInput } from './dataService';
 
@@ -34,12 +34,14 @@ function writeAll(sales: OfflineSale[]) {
   window.dispatchEvent(new Event(OFFLINE_SALES_EVENT));
 }
 
-/** Solo efectivo o un pago digital, desde el punto de venta y con caja abierta. */
+/**
+ * Efectivo, tarjeta, pago digital, transferencia o mixto, con caja abierta. El fiado no:
+ * el cupo del cliente se revisa en el servidor. Tampoco el cobro de citas.
+ */
 export function canSellOffline(request: CreateSaleInput): boolean {
   return (
-    (request.paymentMethod === 'cash' || request.paymentMethod === 'digital') &&
-    !request.payments?.length &&
-    !request.orderIds?.length &&
+    request.paymentMethod !== 'credit' &&
+    !request.payments?.some(part => part.method === 'credit') &&
     !request.appointmentIds?.length &&
     Boolean(request.cashSessionId && request.idempotencyKey)
   );

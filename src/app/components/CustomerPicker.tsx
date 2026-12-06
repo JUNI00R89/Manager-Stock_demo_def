@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { listCustomers, saveCustomer, emptyCustomer, type Customer } from '../services/commerce';
@@ -104,6 +105,7 @@ export function CustomerPicker({
             try {
               const c = await saveCustomer({ ...emptyCustomer, name: term });
               onChange(c);
+              if (c.queued) toast.warning('Sin conexión: el cliente se crea en el servidor cuando vuelva internet.');
             } catch (e) {
               toastError(e, 'No se pudo crear el cliente.');
             } finally {

@@ -38,7 +38,15 @@ import {
 } from '../../services/productOptions';
 import { uniqueRestaurantId } from '../../utils/restaurantStorage';
 import { toastError } from '../../utils/notifications';
-import { dataService, type OrderRecord, type RestaurantTableRecord } from '../../services/dataService';
+import {
+  dataService,
+  OfflineError,
+  type CreateOrderInput,
+  type OrderRecord,
+  type RestaurantTableRecord,
+} from '../../services/dataService';
+import { PENDING_ID_PREFIX, sendOrQueue, withOfflineOrders } from '../../services/offlineQueue';
+import { canSellOffline, queueOfflineSale } from '../../services/offlineSales';
 import type { Product } from '../../utils/types';
 import { useAuth } from '../../context/AuthContext';
 import { useBusiness } from '../../context/BusinessContext';
@@ -159,7 +167,7 @@ export function Tables() {
     try {
       const [tableRows, orderRows] = await Promise.all([dataService.getTables(), dataService.getOrders()]);
       setTables(tableRows);
-      setOrders(orderRows);
+      setOrders(withOfflineOrders(orderRows));
     } catch (error) {
       toastError(error, 'No se pudo cargar el salón.');
     } finally {
@@ -450,7 +458,7 @@ export function Tables() {
     try {
       const kitchenItems = cart.filter(item => item.sendToKitchen);
       const billOnlyItems = cart.filter(item => !item.sendToKitchen);
-      await dataService.createOrder({
+      const input: CreateOrderInput = {
         channel: 'table',
         customer: customerName.trim() || `Mesa ${selectedTable.number}`,
         tableId: selectedTable.id,
@@ -467,10 +475,27 @@ export function Tables() {
           meseroId: user?.id || '',
           directProductIds: billOnlyItems.map(item => item.productId),
         },
-      });
-
-      const refreshed = await dataService.getOrders();
-      setOrders(refreshed);
+      };
+      // Sin conexión el pedido queda en este equipo (se ve en el salón y se puede cobrar) y llega a cocina al volver.
+      const saved = await sendOrQueue(
+        {
+          label: `Pedido mesa ${selectedTable.number}: ${cart.reduce((sum, item) => sum + item.quantity, 0)} producto(s)`,
+          path: '/orders',
+          method: 'POST',
+          body: input,
+          pendingId: PENDING_ID_PREFIX + uniqueRestaurantId('pedido'),
+        },
+        {},
+      );
+      setOrders(withOfflineOrders(await dataService.getOrders()));
+      if (saved.queued) {
+        toast.warning(`Mesa ${selectedTable.number}: sin conexión, el pedido quedó en este equipo.`, {
+          description: 'Cocina lo recibe cuando vuelva internet. Puedes cobrar la mesa desde aquí.',
+        });
+        setShowOrderModal(false);
+        setCart([]);
+        return;
+      }
 
       const kitchenCount = kitchenItems.reduce((sum, item) => sum + item.quantity, 0);
       const billCount = billOnlyItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -522,7 +547,24 @@ export function Tables() {
             idempotencyKey: key,
           };
       localStorage.setItem(pendingKey, JSON.stringify(payload));
-      const sale = await dataService.createSale(payload);
+      let sale;
+      try {
+        sale = await dataService.createSale(payload);
+      } catch (error) {
+        // Sin conexión: el cobro se guarda en este equipo y se envía después del pedido (con su id real).
+        if (!(error instanceof OfflineError) || !user || !canSellOffline(payload)) throw error;
+        if (!canPerformAction(user, 'sales.offline'))
+          throw new Error('Tu usuario no tiene permiso para vender sin conexión.');
+        queueOfflineSale(user.id, payload, checkoutTotal);
+        localStorage.removeItem(pendingKey);
+        localStorage.removeItem(keyName);
+        setCheckoutView(null);
+        setOrders(prev => prev.filter(order => !view.orders.some(closed => closed.id === order.id)));
+        toast.warning(`Mesa ${view.table.number} cobrada sin conexión`, {
+          description: `${money(checkoutTotal)} · se envía sola cuando vuelva internet.`,
+        });
+        return;
+      }
       localStorage.removeItem(pendingKey);
       setCheckoutView(null);
 
@@ -531,7 +573,7 @@ export function Tables() {
       toast.success(`Mesa ${view.table.number} cerrada`, { description: `Total cobrado: ${money(sale.totalPrice)}` });
       void dataService
         .getOrders()
-        .then(setOrders)
+        .then(rows => setOrders(withOfflineOrders(rows)))
         .catch(() => undefined);
     } catch (error) {
       if (

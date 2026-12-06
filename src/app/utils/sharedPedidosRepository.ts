@@ -1,4 +1,5 @@
 import { dataService, getBusinessConfig, type OrderRecord } from '../services/dataService';
+import { withOfflineOrders } from '../services/offlineQueue';
 import { getJornadaKey } from './restaurantFormat';
 import type { CrearPedidoInput, EmpleadoRef, Pedido, PedidoEstado, PedidosRepository } from './restaurantTypes';
 
@@ -23,7 +24,7 @@ export class SharedPedidosRepository implements PedidosRepository {
       getBusinessConfig<{ taxRate: number }>(),
     ]);
     const taxRate = config?.taxRate ?? 0;
-    const shared = rows.map((row): Pedido => {
+    const shared = withOfflineOrders(rows).map((row): Pedido => {
       const meta = row.restaurantMetadata || {};
       const table = tables.find(t => t.number === row.tableNumber);
       const items = row.items.map((item, index) => ({
