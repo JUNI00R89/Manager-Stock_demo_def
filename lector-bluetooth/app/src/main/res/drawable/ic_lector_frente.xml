@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Recuadro de lectura y código de barras, dentro de la zona segura (66 dp centrales). -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M30,40 V34 A4,4 0 0 1 34,30 H40 M68,30 H74 A4,4 0 0 1 78,34 V40 M78,68 V74 A4,4 0 0 1 74,78 H68 M40,78 H34 A4,4 0 0 1 30,74 V68"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M37,40h3v28h-3z M42,40h1.5v28h-1.5z M45.5,40h3v28h-3z M50.5,40h1.5v28h-1.5z M54,40h2.5v28h-2.5z M58.5,40h1.5v28h-1.5z M62,40h3v28h-3z M67,40h1.5v28h-1.5z M70,40h1.5v28h-1.5z"/>
+    <path android:fillColor="#FFFACAAF" android:pathData="M33,53h42v2h-42z"/>
+</vector>

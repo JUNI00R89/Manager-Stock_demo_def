@@ -22,7 +22,9 @@ $sources = @(Get-ChildItem (Join-Path $root 'app\src\main\java') -Filter '*.java
 Invoke-BuildTool 'javac' (@('--release', '8', '-encoding', 'UTF-8', '-classpath', "$android;$zxing", '-d', "$scratch\classes") + $sources)
 Invoke-BuildTool 'jar' @('cf', "$scratch\app.jar", '-C', "$scratch\classes", '.')
 Invoke-BuildTool "$tools\d8.bat" @('--min-api', '28', '--lib', $android, '--output', "$scratch\dex", "$scratch\app.jar", $zxing)
-Invoke-BuildTool "$tools\aapt2.exe" @('link', '-I', $android, '--manifest', $manifest, '-A', (Join-Path $root 'app\src\main\assets'), '-0', 'wav', '-o', "$scratch\base.apk")
+# Ícono de la app: vectores, sin imágenes por densidad.
+Invoke-BuildTool "$tools\aapt2.exe" @('compile', '--dir', (Join-Path $root 'app\src\main\res'), '-o', "$scratch\res.zip")
+Invoke-BuildTool "$tools\aapt2.exe" @('link', '-I', $android, '--manifest', $manifest, "$scratch\res.zip", '-A', (Join-Path $root 'app\src\main\assets'), '-0', 'wav', '-o', "$scratch\base.apk")
 # Package the dex and the notices before aligning and signing.
 Invoke-BuildTool 'jar' @('uf', "$scratch\base.apk", '-C', "$scratch\dex", 'classes.dex', '-C', $root, 'LICENSE-ZXing.txt', '-C', $root, 'NOTICE-ZXing.txt')
 Invoke-BuildTool "$tools\zipalign.exe" @('-f', '4', "$scratch\base.apk", "$scratch\aligned.apk")

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.prototipo.lectorbluetooth" android:versionCode="8" android:versionName="0.8">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.prototipo.lectorbluetooth" android:versionCode="9" android:versionName="0.9">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
     <uses-feature android:name="android.hardware.camera"/>
     <uses-feature android:name="android.hardware.bluetooth"/>
@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
-    <application android:label="Lector Manager Stock" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
+    <application android:label="Lector Manager Stock" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
         <activity android:name=".CreateCodeActivity" android:exported="false" android:screenOrientation="portrait"/>
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
             <intent-filter>
