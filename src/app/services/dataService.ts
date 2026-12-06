@@ -1,5 +1,6 @@
 import type { Product, Supplier } from '../utils/types';
 import { noteSessionExpiry } from '../utils/sessionExpiry';
+import { savedRead, saveRead } from './savedReads';
 
 export type SaleStatus = 'completed' | 'pending' | 'cancelled';
 export type PaymentMethod = 'cash' | 'card' | 'digital' | 'split' | 'transfer' | 'credit';
@@ -661,19 +662,39 @@ function extractApiErrorMessage(body: any, status: number, rawBody = ''): string
   return defaultHttpErrorMessage(status);
 }
 
+/** Sin red. Sigue siendo un TypeError (como el de fetch) para que quien encola ventas lo reconozca. */
+export class NoConnectionError extends TypeError {
+  name = 'NoConnectionError';
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(localStorage.getItem('manager_stock_auth_token')
-        ? { Authorization: `Bearer ${localStorage.getItem('manager_stock_auth_token')}` }
-        : {}),
-      ...(init.headers || {}),
-    },
-  });
+  const isRead = !init.method || init.method.toUpperCase() === 'GET';
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(localStorage.getItem('manager_stock_auth_token')
+          ? { Authorization: `Bearer ${localStorage.getItem('manager_stock_auth_token')}` }
+          : {}),
+        ...(init.headers || {}),
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error; // p. ej. una solicitud cancelada
+    // Sin conexión: una lectura responde con la última copia guardada en este equipo.
+    const saved = isRead ? await savedRead(path) : null;
+    if (saved !== null) return JSON.parse(saved) as T;
+    throw new NoConnectionError(
+      isRead
+        ? 'Sin conexión: todavía no hay datos guardados de esta pantalla en este equipo.'
+        : 'Sin conexión: esta acción necesita internet. Inténtalo cuando vuelva la conexión.',
+    );
+  }
   noteSessionExpiry(response.headers.get('X-Session-Expires'));
   const rawBody = await response.text().catch(() => '');
+  if (isRead && response.ok && rawBody) saveRead(path, rawBody);
   let body: any = null;
   if (rawBody) {
     try {

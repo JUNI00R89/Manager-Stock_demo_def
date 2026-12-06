@@ -4,12 +4,8 @@ import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Building2, CheckCircle2, Clock, AlertTriangle, User, RefreshCw } from 'lucide-react';
-import {
-  getHotelRooms,
-  updateHousekeeping,
-  type HotelRoomRecord,
-  type CleaningStatus,
-} from '../../services/dataService';
+import { sendOrQueue } from '../../services/offlineQueue';
+import { getHotelRooms, type HotelRoomRecord, type CleaningStatus } from '../../services/dataService';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
 
@@ -93,13 +89,24 @@ export function Housekeeping() {
     if (!room || busy || !canManage) return;
     setBusy(id);
     try {
-      const updated = await updateHousekeeping(id, {
+      const input = {
         cleaningStatus: next,
         cleaningAssignee: assignee ?? room.cleaningAssignee ?? '',
         expectedStatus: room.estadoLimpieza,
-      });
+      };
+      const current = rooms.find(row => row.id === id)!;
+      const updated = await sendOrQueue(
+        {
+          label: `Limpieza hab. ${room.numero}: ${LIMPIEZA_CONFIG[next].label}`,
+          path: `/hotel/rooms/${encodeURIComponent(id)}/housekeeping`,
+          method: 'PATCH',
+          body: input,
+        },
+        { ...current, cleaningStatus: next, cleaningAssignee: input.cleaningAssignee },
+      );
       setRooms(prev => prev.map(row => (row.id === id ? updated : row)));
-      toast.success(`Hab. ${room.numero}: limpieza guardada`);
+      if (updated.queued) toast.warning(`Hab. ${room.numero}: sin conexión, se guarda al volver internet.`);
+      else toast.success(`Hab. ${room.numero}: limpieza guardada`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo guardar la limpieza.');
     } finally {

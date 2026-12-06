@@ -8,7 +8,8 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { dataService, type InventoryMovementRecord } from '../../services/dataService';
+import { dataService, type InventoryMovementRecord, type InventoryOperationRecord } from '../../services/dataService';
+import { sendOrQueue } from '../../services/offlineQueue';
 import type { Product } from '../../utils/types';
 import {
   BarcodeScan,
@@ -128,7 +129,7 @@ export function WarehouseEntries() {
     }
     setSaving(true);
     try {
-      const operation = await dataService.createInventoryEntry({
+      const input = {
         entryType,
         supplierId: entryType === 'purchase' && supplierId ? supplierId : null,
         reference: reference.trim(),
@@ -143,8 +144,21 @@ export function WarehouseEntries() {
           expiryDate: line.expiryDate || null,
           locationId: line.locationId || null,
         })),
-      });
-      toast.success(`Entrada ${operation.id} registrada con ${operation.items.length} movimiento(s).`);
+      };
+      const operation = await sendOrQueue(
+        {
+          label: `Entrada de bodega${input.reference ? ' ' + input.reference : ''}: ${input.items.length} producto(s)`,
+          path: '/inventory/entries',
+          method: 'POST',
+          body: input,
+        },
+        { items: input.items } as unknown as InventoryOperationRecord,
+      );
+      if (operation.queued)
+        toast.warning('Sin conexión: la entrada quedó guardada en este equipo.', {
+          description: 'Se registra sola cuando vuelva internet; las existencias se actualizan entonces.',
+        });
+      else toast.success(`Entrada ${operation.id} registrada con ${operation.items.length} movimiento(s).`);
       setReference('');
       setInvoiceRef('');
       setNotes('');

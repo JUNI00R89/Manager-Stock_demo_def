@@ -55,11 +55,13 @@ import {
   Boxes,
   SlidersHorizontal,
   Crown,
+  WifiOff,
 } from 'lucide-react';
 import { NavCustomizeDialog, ALWAYS_VISIBLE_NAV } from './NavCustomizeDialog';
 
 import { dataService } from '../services/dataService';
-import { flushOfflineSales } from '../services/offlineSales';
+import { flushAllPending, pendingCount, sentMessage } from '../services/offlineQueue';
+import { OfflinePending } from './OfflinePending';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { canAccessPath } from '../security/permissions';
@@ -145,11 +147,8 @@ function LayoutShell({ children }: LayoutProps) {
         if (!active) return;
         setDatabaseConnected(connected);
         if (connected && user) {
-          const sent = await flushOfflineSales(user.id, request => dataService.createSale(request));
-          if (sent)
-            toast.success(
-              sent === 1 ? 'Se envió 1 venta hecha sin conexión.' : `Se enviaron ${sent} ventas hechas sin conexión.`,
-            );
+          const message = sentMessage(await flushAllPending(user.id));
+          if (message) toast.success(message);
         }
         if (!config?.features.inventory) {
           setLowStockCount(0);
@@ -216,6 +215,15 @@ function LayoutShell({ children }: LayoutProps) {
   }, [mobileSidebarOpen, showMoreMenu]);
 
   const handleLogout = () => {
+    const pending = user ? pendingCount(user.id) : 0;
+    if (
+      pending &&
+      !window.confirm(
+        `Hay ${pending} ${pending === 1 ? 'cosa hecha' : 'cosas hechas'} sin conexión que todavía no llegan al servidor. ` +
+          'Quedan guardadas en este equipo y se envían cuando vuelvas a entrar con este mismo usuario. ¿Cerrar sesión de todas formas?',
+      )
+    )
+      return;
     logout();
     navigate('/login');
   };
@@ -864,9 +872,22 @@ function LayoutShell({ children }: LayoutProps) {
 
         {/* Content: cada pantalla se monta al navegar y sus tarjetas/bloques entran animados */}
         <main ref={mainRef} className="flex-1 overflow-y-auto">
+          {databaseConnected === false && (
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-100"
+            >
+              <WifiOff size={14} className="shrink-0" aria-hidden="true" />
+              <span>
+                Sin conexión: ves los últimos datos guardados en este equipo. Las ventas y las acciones del día a día se
+                guardan aquí y se envían solas al volver internet; lo demás necesita conexión.
+              </span>
+            </div>
+          )}
           <div
             className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 ${hideGlobalMobileNav ? 'pb-0' : 'pb-24'} lg:pb-6`}
           >
+            {user && <OfflinePending userId={user.id} />}
             {children}
           </div>
         </main>

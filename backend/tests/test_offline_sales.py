@@ -1,5 +1,5 @@
 """Ventas del POS hechas sin conexión: se aceptan al volver internet, con su hora real, sin duplicarse,
-y el stock que quede negativo se marca para revisión. Solo efectivo y pago digital con caja abierta."""
+y el stock que quede negativo se marca para revisión. Con caja abierta y sin fiado."""
 from __future__ import annotations
 
 import os
@@ -35,7 +35,7 @@ def run() -> None:
         assert client.put("/api/business/config", headers=owner, json=RETAIL).status_code == 200
         business_id = client.get("/api/auth/me", headers=owner).json()["businessId"]
         with connection() as conn:
-            conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status) VALUES (?,'entrepreneur','active') ON CONFLICT(business_id) DO UPDATE SET plan_id=excluded.plan_id, status=excluded.status", (business_id,))
+            conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status) VALUES (?,'enterprise','active') ON CONFLICT(business_id) DO UPDATE SET plan_id=excluded.plan_id, status=excluded.status", (business_id,))
         assert client.post("/api/users", headers=owner, json={"name": "Caja", "email": "caja@sinred.local", "password": PASSWORD, "role": "cashier"}).status_code == 201
         cashier = {"Authorization": "Bearer " + client.post("/api/auth/login", json={"email": "caja@sinred.local", "password": PASSWORD}).json()["access_token"]}
 
@@ -82,17 +82,39 @@ def run() -> None:
         nequi = sale("sin-red-0002", offlineCreatedAt=iso(timedelta(minutes=-5)), paymentMethod="digital", paymentProvider="nequi", paymentReference="NQ-1")
         assert nequi.status_code == 201, nequi.text
 
-        # Fiado y tarjeta esperan a tener internet; sin caja abierta tampoco; ni fechas futuras o muy viejas.
-        assert sale("sin-red-0003", offlineCreatedAt=iso(timedelta(minutes=-1)), paymentMethod="card").status_code == 422
-        assert sale("sin-red-0004", offlineCreatedAt=iso(timedelta(minutes=-1)), paymentMethod="split",
-                    payments=[{"method": "cash", "amount": 1000}, {"method": "cash", "amount": 2000}]).status_code == 422
+        # Tarjeta y pago mixto (efectivo + tarjeta) también: el cobro ya ocurrió en el momento.
+        card = sale("sin-red-0003", offlineCreatedAt=iso(timedelta(minutes=-1)), paymentMethod="card")
+        assert card.status_code == 201, card.text
+        mixed = sale("sin-red-0004", offlineCreatedAt=iso(timedelta(minutes=-1)), paymentMethod="split",
+                     payments=[{"method": "cash", "amount": 1000}, {"method": "card", "amount": 2000}])
+        assert mixed.status_code == 201, mixed.text
+
+        # El fiado espera a tener internet (el cupo se revisa en el servidor), también dentro de un pago mixto.
+        assert sale("sin-red-0009", offlineCreatedAt=iso(timedelta(minutes=-1)), paymentMethod="credit").status_code == 422
+        assert sale("sin-red-0010", offlineCreatedAt=iso(timedelta(minutes=-1)), paymentMethod="split",
+                    payments=[{"method": "cash", "amount": 1000}, {"method": "credit", "amount": 2000}]).status_code == 422
+
+        # Permiso por empleado: un rol personalizado que vende necesita además «Vender sin conexión».
+        def employee(email: str, permissions: list[str]) -> dict:
+            role = client.post("/api/custom-roles", headers=owner, json={"name": email, "permissions": permissions}).json()
+            client.post("/api/users", headers=owner, json={"name": email, "email": email, "password": PASSWORD, "role": "cashier", "customRoleId": role["id"]}).raise_for_status()
+            return {"Authorization": "Bearer " + client.post("/api/auth/login", json={"email": email, "password": PASSWORD}).json()["access_token"]}
+        selling = ["sales.view", "sales.create", "catalog.view", "cash.view", "cash.manage"]
+        for email, extra, expected in (("sin-permiso@sinred.local", [], 403), ("con-permiso@sinred.local", ["sales.offline"], 201)):
+            staff = employee(email, selling + extra)
+            till = client.post("/api/cash/sessions", headers=staff, json={"openingAmount": 0}).json()["id"]
+            made = client.post("/api/sales", headers=staff, json={"idempotencyKey": "rol-" + email, "items": items, "cashSessionId": till,
+                                                                  "paymentMethod": "cash", "offlineCreatedAt": iso(timedelta(minutes=-1))})
+            assert made.status_code == expected, (email, made.text)
+
+        # Sin caja abierta tampoco; ni fechas futuras o muy viejas.
         no_till = client.post("/api/sales", headers=owner, json={"idempotencyKey": "sin-red-0005", "items": items, "paymentMethod": "cash", "offlineCreatedAt": iso(timedelta(minutes=-1))})
         assert no_till.status_code == 422, no_till.text
         assert sale("sin-red-0006", offlineCreatedAt=iso(timedelta(hours=1))).status_code == 422
         assert sale("sin-red-0007", offlineCreatedAt=iso(timedelta(days=-8))).status_code == 422
         assert sale("sin-red-0008", offlineCreatedAt="ayer").status_code == 422
 
-    print("OK: ventas sin conexión aceptadas con su hora, sin duplicarse, stock negativo marcado; fiado, tarjeta y sin caja esperan a tener internet.")
+    print("OK: ventas sin conexión aceptadas con su hora, sin duplicarse, stock negativo marcado; tarjeta y mixto sí; fiado, sin permiso y sin caja no.")
     TEMP.cleanup()
 
 

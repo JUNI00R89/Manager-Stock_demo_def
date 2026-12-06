@@ -18,7 +18,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from fastapi import Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from backend.core.context import _current_identity
 from backend.core.db import connection
@@ -221,6 +221,40 @@ def _custom_permissions(row: sqlite3.Row) -> set[str]:
         return set()
 
 
+# --- Operaciones reenviadas (Idempotency-Key) --------------------------------
+# Lo que se hace sin conexión se guarda en el equipo y se reenvía al volver internet.
+# Si la primera vez sí llegó (y solo se perdió la respuesta), el reenvío devuelve la
+# respuesta guardada en lugar de repetir la operación.
+def _replay_key(request: Request, identity: dict) -> str | None:
+    key = request.headers.get("idempotency-key", "").strip()
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"} or not identity.get("business_id"):
+        return None
+    return key if 8 <= len(key) <= 100 else None
+
+
+def _stored_reply(identity: dict, key: str, method: str, path: str) -> Response | None:
+    with connection() as conn:
+        row = conn.execute("SELECT method,path,status_code,body FROM request_replays WHERE business_id=? AND idempotency_key=?",
+                           (identity["business_id"], key)).fetchone()
+    if not row:
+        return None
+    if (row["method"], row["path"]) != (method, path):
+        return JSONResponse(status_code=409, content={"detail": "Esta clave de operación ya se usó para otra acción."})
+    return Response(content=row["body"], status_code=row["status_code"], media_type="application/json",
+                    headers={"X-Idempotent-Replay": "true"})
+
+
+async def _store_reply(response, identity: dict, key: str, method: str, path: str) -> Response:
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    with connection() as conn:
+        conn.execute("INSERT INTO request_replays (business_id,idempotency_key,user_id,method,path,status_code,body) VALUES (?,?,?,?,?,?,?) "
+                     "ON CONFLICT DO NOTHING",
+                     (identity["business_id"], key, identity["id"], method, path, response.status_code, body.decode("utf-8", "replace")))
+        conn.commit()
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    return Response(content=body, status_code=response.status_code, headers=headers, media_type=response.media_type)
+
+
 async def authenticate_and_authorize(request: Request, call_next):
     path = request.url.path
     method = request.method
@@ -277,7 +311,11 @@ async def authenticate_and_authorize(request: Request, call_next):
     session_expires = renew_session_if_due(row["token_hash"], row["session_expires_at"], bool(row["session_persistent"]))
     marker = _current_identity.set(identity)
     try:
-        response = await call_next(request)
+        replay_key = _replay_key(request, identity)
+        replayed = _stored_reply(identity, replay_key, method, path) if replay_key else None
+        response = replayed or await call_next(request)
+        if replay_key and not replayed and 200 <= response.status_code < 300:
+            response = await _store_reply(response, identity, replay_key, method, path)
     finally:
         _current_identity.reset(marker)
     if path != "/api/auth/logout":

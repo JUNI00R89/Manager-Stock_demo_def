@@ -1,4 +1,5 @@
 import { api, dataService } from './dataService';
+import { PENDING_ID_PREFIX, sendOrQueue } from './offlineQueue';
 import type { AbonoReceipt } from '../utils/abonoReceipt';
 
 export interface Customer {
@@ -73,11 +74,17 @@ export async function listCustomers(search = '', includeInactive = false, offset
   return api(`/customers?search=${encodeURIComponent(search)}&include_inactive=${includeInactive}&offset=${offset}`);
 }
 
-export async function saveCustomer(input: Omit<Customer, 'id'> & { id?: string }): Promise<Customer> {
-  return api(`/customers${input.id ? '/' + encodeURIComponent(input.id) : ''}`, {
-    method: input.id ? 'PUT' : 'POST',
-    body: JSON.stringify(input),
-  });
+/** Crear un cliente funciona sin conexión (queda con id provisional hasta enviarse); editarlo necesita internet. */
+export async function saveCustomer(
+  input: Omit<Customer, 'id'> & { id?: string },
+): Promise<Customer & { queued?: true }> {
+  if (input.id)
+    return api(`/customers/${encodeURIComponent(input.id)}`, { method: 'PUT', body: JSON.stringify(input) });
+  const pendingId = PENDING_ID_PREFIX + (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36));
+  return sendOrQueue(
+    { label: `Cliente nuevo: ${input.name}`, path: '/customers', method: 'POST', body: input, pendingId },
+    { ...input, id: pendingId },
+  );
 }
 
 export async function customerHistory(id: string) {

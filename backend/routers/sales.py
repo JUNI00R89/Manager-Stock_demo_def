@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from backend.core.config import CURRENCY, DEFAULT_TAX_RATE
 from backend.core.context import current_business_id, current_identity
-from backend.core.security import has_permission
+from backend.core.security import can_sell_offline, has_permission
 from backend.core.db import audit, connection, colombia_iso, colombia_now_iso
 from backend.schemas import PaymentPartPayload, SaleItemPayload, SalePayload
 from backend.services.inventory import allows_negative_stock, consume_product_stock, recipe_ingredient_usage, recipe_unit_cost, reverse_movements, validate_product_quantity
@@ -85,6 +85,8 @@ def create_sale(payload: SalePayload):
                 raise HTTPException(409, "La clave de cobro pertenece a otra operación.")
             conn.commit()
             return get_sale(conn, existing["id"])
+        if payload.offlineCreatedAt and not can_sell_offline():
+            raise HTTPException(403, "Tu usuario no tiene permiso para vender sin conexión. Pide al administrador que la revise.")
         if payload.appointmentId and payload.appointmentIds:
             raise HTTPException(422, "Usa un solo flujo de cobro de citas por operación.")
         appointment = None

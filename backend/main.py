@@ -161,7 +161,7 @@ app.add_middleware(
     # La sesión viaja en el encabezado Authorization, no en cookies.
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     expose_headers=["Retry-After", "X-Session-Expires"],
 )
 
