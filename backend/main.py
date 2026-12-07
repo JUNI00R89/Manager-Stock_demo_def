@@ -85,6 +85,7 @@ def prepare_database() -> None:
             from backend.migrations import migrate
             migrate(conn)
         ensure_env_superadmin()
+        start_subscriptions()
         run_maintenance()
         return
     with connection() as conn:
@@ -97,7 +98,16 @@ def prepare_database() -> None:
     with connection() as conn:
         migrate(conn)
     ensure_env_superadmin()
+    start_subscriptions()
     run_maintenance()
+
+
+def start_subscriptions() -> None:
+    """Negocios sin suscripción o con el antiguo plan Gratis empiezan su prueba de 30 días (una sola vez)."""
+    from backend.services.subscriptions import normalize_all_subscriptions
+    with connection() as conn:
+        normalize_all_subscriptions(conn)
+        conn.commit()
 
 
 def ensure_env_superadmin() -> None:

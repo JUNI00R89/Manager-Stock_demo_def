@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
-from backend.core.config import SUBSCRIPTION_PLANS
+from backend.core.config import SUBSCRIPTION_PLANS, TRIAL_DAYS
 from backend.core.db import timestamp_iso
 
 # Días que suma cada cobro mensual verificado.
@@ -32,26 +32,55 @@ def _parse_expiry(value: str | None) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+def plan_in_force(plan_id: str | None, status: str | None, expires_at: str | None) -> bool:
+    """True mientras la prueba o un plan pagado siguen vigentes; si no, el negocio solo puede consultar."""
+    if not plan_id or plan_id == "free" or status not in PLAN_IN_FORCE_STATES:
+        return False
+    if expires_at is None:
+        return True  # planes registrados a mano sin fecha de vencimiento
+    expires = _parse_expiry(expires_at)
+    return expires is not None and expires > _now()
+
+
+def _start_trial(conn: sqlite3.Connection, business_id: str) -> None:
+    now = _now()
+    ends = (now + timedelta(days=TRIAL_DAYS)).isoformat(timespec="seconds")
+    conn.execute(
+        "INSERT INTO business_subscriptions (business_id,plan_id,status,pending_plan_id,started_at,expires_at,updated_at) VALUES (?,'trial','active',NULL,?,?,?) "
+        "ON CONFLICT(business_id) DO UPDATE SET plan_id='trial',status='active',started_at=excluded.started_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at",
+        (business_id, now.isoformat(timespec="seconds"), ends, now.isoformat(timespec="seconds")),
+    )
+
+
 def subscription_for_business(conn: sqlite3.Connection, business_id: str) -> dict:
     row = conn.execute("SELECT * FROM business_subscriptions WHERE business_id=?", (business_id,)).fetchone()
-    if not row:
-        conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status) VALUES (?, 'free', 'active') ON CONFLICT DO NOTHING", (business_id,))
+    # Sin registro, o con el antiguo plan Gratis sin vencimiento: empieza la prueba desde hoy.
+    # Una prueba o un plan vencido siempre guarda su fecha, así que esto pasa una sola vez por negocio.
+    if not row or (row["plan_id"] == "free" and not row["expires_at"]):
+        _start_trial(conn, business_id)
         row = conn.execute("SELECT * FROM business_subscriptions WHERE business_id=?", (business_id,)).fetchone()
-    if row["status"] in PLAN_IN_FORCE_STATES and row["expires_at"]:
+    if row["status"] in PLAN_IN_FORCE_STATES and row["expires_at"] and row["plan_id"] != "free":
         expires = _parse_expiry(row["expires_at"])
-        # Fechas inválidas heredadas fallan cerradas al plan gratuito.
+        # Fechas inválidas heredadas fallan cerradas a solo consulta.
         if expires is None or expires <= _now():
             now = _now().isoformat(timespec="seconds")
             if row["status"] == "pending_payment":
-                # Venció con una renovación pendiente: pasa a Gratis pero la solicitud sigue viva.
-                conn.execute("UPDATE business_subscriptions SET plan_id='free',expires_at=NULL,updated_at=? WHERE business_id=?", (now, business_id))
+                # Venció con una solicitud de pago pendiente: queda en solo consulta pero la solicitud sigue viva.
+                conn.execute("UPDATE business_subscriptions SET plan_id='free',updated_at=? WHERE business_id=?", (now, business_id))
             else:
                 conn.execute("UPDATE business_subscriptions SET plan_id='free',status='expired',pending_plan_id=NULL,updated_at=? WHERE business_id=?", (now, business_id))
             row = conn.execute("SELECT * FROM business_subscriptions WHERE business_id=?", (business_id,)).fetchone()
-    effective_plan_id = row["plan_id"] if row["status"] in PLAN_IN_FORCE_STATES else "free"
-    plan = SUBSCRIPTION_PLANS.get(effective_plan_id, SUBSCRIPTION_PLANS["free"])
+    in_force = plan_in_force(row["plan_id"], row["status"], row["expires_at"])
+    plan = SUBSCRIPTION_PLANS.get(row["plan_id"] if in_force else "free", SUBSCRIPTION_PLANS["free"])
     pending = SUBSCRIPTION_PLANS.get(row["pending_plan_id"]) if row["pending_plan_id"] else None
-    return {"businessId": business_id, "plan": plan, "status": row["status"], "pendingPlan": pending, "startedAt": timestamp_iso(row["started_at"]), "expiresAt": timestamp_iso(row["expires_at"]) if row["expires_at"] else None, "updatedAt": timestamp_iso(row["updated_at"])}
+    return {"businessId": business_id, "plan": plan, "status": row["status"], "pendingPlan": pending, "readOnly": not in_force,
+            "startedAt": timestamp_iso(row["started_at"]), "expiresAt": timestamp_iso(row["expires_at"]) if row["expires_at"] else None, "updatedAt": timestamp_iso(row["updated_at"])}
+
+
+def normalize_all_subscriptions(conn: sqlite3.Connection) -> None:
+    """Al arrancar: cada negocio queda con su prueba, su plan o en solo consulta (lo lee el control de acceso)."""
+    for business in conn.execute("SELECT id FROM businesses").fetchall():
+        subscription_for_business(conn, business["id"])
 
 
 def last_payment(conn: sqlite3.Connection, business_id: str) -> dict | None:

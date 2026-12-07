@@ -120,7 +120,7 @@ export function LandingPage() {
             </span>
             <span>
               <strong className="block text-sm font-bold tracking-wide">MANAGER STOCK</strong>
-              <small className="block text-xs text-slate-500">Gestión que acompaña tu negocio</small>
+              <small className="hidden text-xs text-slate-500 sm:block">Gestión que acompaña tu negocio</small>
             </span>
           </a>
           <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
@@ -140,15 +140,16 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <Link
               to="/login"
-              className="hidden rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:inline-flex"
+              className="inline-flex rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-4"
             >
               Iniciar sesión
             </Link>
             <Link
               to="/descargas"
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+              aria-label="Descargas"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 sm:px-4"
             >
-              Descargas <Download size={16} />
+              <span className="hidden sm:inline">Descargas</span> <Download size={16} />
             </Link>
           </div>
         </div>
@@ -388,16 +389,16 @@ export function LandingPage() {
             Un plan para cada etapa.
           </h2>
           <p className="mt-4 leading-7 text-slate-600">
-            Precios iniciales en COP. La selección de planes de pago requiere que se habilite y confirme un proveedor de
-            pagos; esta página no realiza cobros.
+            Todos los negocios empiezan con 30 días de prueba gratis, sin tarjeta. Al terminar eliges un plan y sigues
+            con tus mismos datos. Precios en COP; esta página no realiza cobros.
           </p>
         </div>
         {publicPlans.length ? (
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {publicPlans.map((plan, index) => (
+          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {publicPlans.map(plan => (
               <article
                 key={plan.id}
-                className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${index === 2 ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/20' : 'border-slate-200'}`}
+                className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${plan.id === 'business' ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/20' : 'border-slate-200'}`}
               >
                 <p className="text-sm font-semibold text-slate-600">{plan.name}</p>
                 <p className="mt-4 text-3xl font-bold text-slate-950">
@@ -426,7 +427,7 @@ export function LandingPage() {
                   to={`/register?plan=${plan.id}`}
                   className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:brightness-95"
                 >
-                  {plan.priceCOP === 0 ? 'Empezar gratis' : `Elegir ${plan.name}`} <ArrowRight size={16} />
+                  Empezar 30 días gratis <ArrowRight size={16} />
                 </Link>
               </article>
             ))}

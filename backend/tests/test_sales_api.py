@@ -42,11 +42,9 @@ def run() -> None:
         assert saved_config.json()["theme"]["primary"] == "#A95F45"
         assert client.get("/api/business/config", headers=auth).json()["type"] == "restaurant"
         current_subscription = client.get("/api/subscription", headers=auth)
-        assert current_subscription.status_code == 200 and current_subscription.json()["plan"]["id"] == "free"
-        free_plan_staff = client.post("/api/users", headers=auth, json={"name":"Empleado bloqueado por límite", "email":"free-limit@test.local", "password":"EmpleadoSeguro123!", "role":"cashier"})
-        assert free_plan_staff.status_code == 409, free_plan_staff.text
+        assert current_subscription.status_code == 200 and current_subscription.json()["plan"]["id"] == "trial"
         pending_plan = client.put("/api/subscription", headers=auth, json={"planId":"entrepreneur"})
-        assert pending_plan.status_code == 200 and pending_plan.json()["status"] == "pending_payment" and pending_plan.json()["plan"]["id"] == "free", pending_plan.text
+        assert pending_plan.status_code == 200 and pending_plan.json()["status"] == "pending_payment" and pending_plan.json()["plan"]["id"] == "trial", pending_plan.text
         # Paid plan selection must not pretend payment was completed.
         # Suggested categories are based on the tenant's business type and custom categories remain tenant scoped.
         category_response = client.get("/api/product-categories", headers=auth)
@@ -215,7 +213,7 @@ def run() -> None:
         assert platform_subscriptions.status_code == 200 and any(item["businessId"] == login.json()["user"]["businessId"] for item in platform_subscriptions.json())
         assert client.get("/api/products", headers=super_headers).status_code == 403
         public_plans = client.get("/api/subscription/plans")
-        assert public_plans.status_code == 200 and {plan["id"] for plan in public_plans.json()} == {"free", "entrepreneur", "business", "enterprise"}
+        assert public_plans.status_code == 200 and {plan["id"] for plan in public_plans.json()} == {"entrepreneur", "business", "enterprise"}
         owner_business_id = login.json()["user"]["businessId"]
         verified_subscription = client.patch(f"/api/platform/subscriptions/{owner_business_id}", headers=super_headers, json={"action":"confirm_payment", "paymentReference":"TEST-VERIFIED-0001"})
         assert verified_subscription.status_code == 200 and verified_subscription.json()["plan"]["id"] == "entrepreneur" and verified_subscription.json()["status"] == "active", verified_subscription.text
