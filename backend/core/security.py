@@ -90,6 +90,9 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
     result["suspensionReason"] = ""
     result["suspensionDescription"] = ""
     result["suspendedAt"] = None
+    # Prueba gratis o plan vencido: el negocio solo puede consultar hasta que se pague un plan.
+    result["readOnly"] = False
+    result["trialEndsAt"] = None
     if conn is not None and custom_role_id:
         custom_role = conn.execute(
             "SELECT name,permissions_json FROM custom_roles WHERE id=? AND business_id=?",
@@ -113,6 +116,13 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
             result["suspensionReason"] = business["suspension_reason"] or ""
             result["suspensionDescription"] = business["suspension_description"] or ""
             result["suspendedAt"] = timestamp_iso(business["suspended_at"])
+        from backend.services.subscriptions import plan_in_force
+
+        subscription = conn.execute("SELECT plan_id,status,expires_at FROM business_subscriptions WHERE business_id=?", (row["business_id"],)).fetchone()
+        if subscription:
+            result["readOnly"] = not plan_in_force(subscription["plan_id"], subscription["status"], subscription["expires_at"])
+            if subscription["plan_id"] == "trial" and subscription["expires_at"]:
+                result["trialEndsAt"] = timestamp_iso(subscription["expires_at"])
     return result
 
 

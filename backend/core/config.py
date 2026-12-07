@@ -29,8 +29,13 @@ CURRENCY = "COP"
 DEFAULT_TAX_RATE = 0.19
 
 
+# Todo negocio nuevo empieza con una prueba gratis de estos días (con los límites del plan Negocio).
+TRIAL_DAYS = 30
+
 SUBSCRIPTION_PLANS = {
-    "free": {"id": "free", "name": "Gratis", "priceCOP": 0, "maxUsers": 1, "maxProducts": 100},
+    # Sin plan vigente (la prueba o el plan pagado vencieron): el negocio queda en solo consulta.
+    "free": {"id": "free", "name": "Solo consulta", "priceCOP": 0, "maxUsers": 1, "maxProducts": 100},
+    "trial": {"id": "trial", "name": "Prueba gratis", "priceCOP": 0, "maxUsers": 10, "maxProducts": 5000},
     "entrepreneur": {"id": "entrepreneur", "name": "Emprendedor", "priceCOP": 39900, "maxUsers": 3, "maxProducts": 1000},
     "business": {"id": "business", "name": "Negocio", "priceCOP": 79900, "maxUsers": 10, "maxProducts": 5000},
     "enterprise": {"id": "enterprise", "name": "Empresarial", "priceCOP": 149900, "maxUsers": 25, "maxProducts": 20000},

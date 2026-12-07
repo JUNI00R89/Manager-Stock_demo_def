@@ -115,7 +115,8 @@ const ROLE_LABELS: Record<PlatformUserRecord['role'], string> = {
   cashier: 'Cajero',
 };
 const PLAN_NAMES: Record<string, string> = {
-  free: 'Gratis',
+  free: 'Solo consulta',
+  trial: 'Prueba gratis',
   entrepreneur: 'Emprendedor',
   business: 'Negocio',
   enterprise: 'Empresarial',

@@ -10,7 +10,7 @@ import { createBrowserRouter, Navigate, useLocation, useNavigate, useRouteError 
 import { useAuth } from './context/AuthContext';
 import { useBusiness } from './context/BusinessContext';
 import { canAccessPath, rolePermissions } from './security/permissions';
-import { isInstalledApp } from './services/installedApp';
+import { opensAsApp } from './services/installedApp';
 import { homeAfterSetup } from './utils/chosenPlan';
 const Login = lazy(() => import('./pages/Login').then(module => ({ default: module.Login })));
 const Register = lazy(() => import('./pages/Register').then(module => ({ default: module.Register })));
@@ -237,8 +237,8 @@ const appRoute = (path: string, element: React.ReactNode) => ({
 export const router = createBrowserRouter([
   appRoute(
     '/',
-    // The sales landing page is for the website; an installed app (desktop or Android) opens on the login.
-    <PublicRoute>{isInstalledApp() ? <Navigate to="/login" replace /> : <LandingPage />}</PublicRoute>,
+    // The sales landing page is for the website; an installed app (desktop, Android or installed web app) opens on the login.
+    <PublicRoute>{opensAsApp() ? <Navigate to="/login" replace /> : <LandingPage />}</PublicRoute>,
   ),
   appRoute('/descargas', <Downloads />),
   appRoute('/terminos', <Terms />),
