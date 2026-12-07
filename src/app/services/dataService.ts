@@ -726,6 +726,10 @@ export interface AuthUser {
   suspensionReason?: string;
   suspensionDescription?: string;
   suspendedAt?: string | null;
+  /** Sin prueba ni plan vigente: el negocio solo puede consultar. */
+  readOnly?: boolean;
+  /** Fin de la prueba gratis de 30 días; null si el negocio ya tiene un plan pagado. */
+  trialEndsAt?: string | null;
   customRoleId?: string | null;
   customRoleName?: string | null;
   permissions?: string[];
@@ -1203,7 +1207,8 @@ export async function updateServiceAppointmentStatus(id: string, status: Service
 
 /** paymentUrl: link de suscripción del proveedor (Mercado Pago); null mientras no esté configurado. */
 export interface SubscriptionPlanRecord {
-  id: 'free' | 'entrepreneur' | 'business' | 'enterprise';
+  /** free = sin plan vigente (solo consulta); trial = prueba gratis de 30 días. */
+  id: 'free' | 'trial' | 'entrepreneur' | 'business' | 'enterprise';
   name: string;
   priceCOP: number;
   maxUsers: number;
@@ -1215,6 +1220,7 @@ export interface BusinessSubscriptionRecord {
   plan: SubscriptionPlanRecord;
   status: 'active' | 'pending_payment' | 'expired' | 'cancelled';
   pendingPlan: SubscriptionPlanRecord | null;
+  readOnly?: boolean;
   startedAt: string | null;
   expiresAt: string | null;
   updatedAt: string | null;
@@ -1243,7 +1249,7 @@ export interface PlatformSubscriptionRecord extends BusinessSubscriptionRecord {
 }
 /** confirm_payment: activa la solicitud pendiente. renew: registra el cobro de un periodo sin solicitud. */
 export type PlatformSubscriptionAction = 'confirm_payment' | 'renew' | 'cancel_request';
-export type PaidPlanId = Exclude<SubscriptionPlanRecord['id'], 'free'>;
+export type PaidPlanId = Exclude<SubscriptionPlanRecord['id'], 'free' | 'trial'>;
 export async function getPlatformSubscriptions() {
   return api<PlatformSubscriptionRecord[]>('/platform/subscriptions');
 }

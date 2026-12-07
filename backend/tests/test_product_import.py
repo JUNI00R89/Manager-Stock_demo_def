@@ -131,10 +131,11 @@ def run() -> None:
         raced = client.post("/api/products/import", headers=h, json=xlsx_body(late))
         assert raced.status_code == 200 and raced.json()["created"] == 0 and raced.json()["skipped"] == [{"row": 2, "sku": "NEW1", "name": "Nuevo"}]
 
-        # Plan limit (free plan: 100 active products). Fill up to 98, then import 3.
+        # Plan limit (Emprendedor: 1.000 active products). Fill up to 998, then import 3.
         bid = business_id(client, h)
+        sql("UPDATE business_subscriptions SET plan_id='entrepreneur',status='active',expires_at=NULL WHERE business_id=?", (bid,))
         active = sql("SELECT count(*) FROM products WHERE business_id=? AND active=1", (bid,))[0][0]
-        for i in range(98 - active):
+        for i in range(998 - active):
             sql("INSERT INTO products (id,business_id,name,sku,category,price,cost,stock,min_stock) VALUES (?,?,?,?,?,?,?,?,?)",
                 (f"PRD-FILL{i:04d}", bid, f"Relleno {i}", f"FILL{i}", "Bebidas", 1, 0, 0, 0))
         limited = client.post("/api/products/import", headers=h, json=xlsx_body([["L1", "LIM1", "Bebidas", 1, 0], ["L2", "LIM2", "Bebidas", 1, 0], ["L3", "LIM3", "Bebidas", 1, 0]])).json()

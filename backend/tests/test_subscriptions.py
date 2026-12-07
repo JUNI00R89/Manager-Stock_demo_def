@@ -65,7 +65,7 @@ class World:
 def check_first_payment(world: World) -> None:
     owner, business = world.new_owner("primero@subs.local")
     pending = world.request(owner, "business")
-    assert pending["status"] == "pending_payment" and pending["plan"]["id"] == "free", "a first request must not unlock the paid plan"
+    assert pending["status"] == "pending_payment" and pending["plan"]["id"] == "trial", "a first request must not unlock the paid plan"
     response = world.platform(business, action="confirm_payment", paymentReference="MP-0001")
     assert response.status_code == 200, response.text
     active = response.json()
@@ -131,7 +131,7 @@ def check_expiry_while_renewal_pending(world: World) -> None:
     world.set_expiry(business, datetime.now(timezone.utc) - timedelta(minutes=1))
 
     lapsed = world.current(owner)
-    assert lapsed["plan"]["id"] == "free", "an expired plan must not stay in force while the renewal is pending"
+    assert lapsed["plan"]["id"] == "free" and lapsed["readOnly"] is True, "an expired plan must not stay in force while the renewal is pending"
     assert lapsed["status"] == "pending_payment" and lapsed["pendingPlan"]["id"] == "business", "the renewal request must survive expiry"
 
     renewed = world.platform(business, action="confirm_payment", paymentReference="MP-0302").json()
@@ -153,7 +153,7 @@ def check_renew_after_expiry_uses_last_plan(world: World) -> None:
 
 def check_renew_validation_and_cancel(world: World) -> None:
     owner, business = world.new_owner("validar@subs.local")
-    assert world.platform(business, action="renew", paymentReference="MP-0501").status_code == 422, "a never-paid free business needs an explicit plan"
+    assert world.platform(business, action="renew", paymentReference="MP-0501").status_code == 422, "a never-paid business on its trial needs an explicit plan"
     assert world.platform(business, action="renew", planId="business", paymentReference="abc").status_code == 422, "short references are rejected"
     assert world.platform(business, action="renew", planId="business", paymentReference="MP-0502").status_code == 200
 
@@ -183,7 +183,7 @@ def check_payment_links(world: World) -> None:
             return {plan["id"]: plan["paymentUrl"] for plan in world.client.get("/api/subscription/plans").json()}
 
         config.SUBSCRIPTION_PAYMENT_LINKS.update({"entrepreneur": "", "business": "", "enterprise": ""})
-        assert links() == {"free": None, "entrepreneur": None, "business": None, "enterprise": None}, "empty links must not show a pay button"
+        assert links() == {"entrepreneur": None, "business": None, "enterprise": None}, "empty links must not show a pay button"
 
         config.SUBSCRIPTION_PAYMENT_LINKS.update({
             "entrepreneur": "  https://www.mercadopago.com.co/subscriptions/checkout?preapproval_plan_id=abc  ",
@@ -193,7 +193,6 @@ def check_payment_links(world: World) -> None:
         result = links()
         assert result["entrepreneur"] == "https://www.mercadopago.com.co/subscriptions/checkout?preapproval_plan_id=abc"
         assert result["business"] is None and result["enterprise"] is None, "only https links are exposed"
-        assert result["free"] is None
     finally:
         config.SUBSCRIPTION_PAYMENT_LINKS.clear()
         config.SUBSCRIPTION_PAYMENT_LINKS.update(original)

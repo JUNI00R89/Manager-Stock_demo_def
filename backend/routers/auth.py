@@ -21,6 +21,7 @@ from backend.core.rate_limit import (
 )
 from backend.core.security import TERMS_VERSION, hash_new_password, issue_session, public_user, verify_password
 from backend.schemas import LoginPayload, RegisterPayload
+from backend.services.subscriptions import subscription_for_business
 
 
 router = APIRouter()
@@ -58,6 +59,7 @@ def register(payload: RegisterPayload, request: Request):
             raise HTTPException(409, "Ya existe una cuenta con ese correo.")
         conn.execute("INSERT INTO businesses (id,name,business_type,currency,tax_rate,settings_json,active) VALUES (?,?,?,?,?,'{}',1)",
                      (business_id, business_name, "retail", "COP", DEFAULT_TAX_RATE))
+        subscription_for_business(conn, business_id)  # empieza la prueba gratis de 30 días
         accepted = (_now_utc(), TERMS_VERSION) if payload.acceptTerms else (None, None)
         conn.execute("INSERT INTO auth_users (id,business_id,full_name,email,password_hash,role,terms_accepted_at,terms_version) VALUES (?,?,?,?,?,'owner',?,?)",
                      (user_id, business_id, payload.name.strip(), payload.email, password_hash, *accepted))
