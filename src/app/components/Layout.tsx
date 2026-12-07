@@ -62,6 +62,7 @@ import { NavCustomizeDialog, ALWAYS_VISIBLE_NAV } from './NavCustomizeDialog';
 import { dataService } from '../services/dataService';
 import { flushAllPending, pendingCount, sentMessage } from '../services/offlineQueue';
 import { OfflinePending } from './OfflinePending';
+import { SubscriptionNotice } from './SubscriptionNotice';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { canAccessPath, rolePermissions } from '../security/permissions';
@@ -874,6 +875,7 @@ function LayoutShell({ children }: LayoutProps) {
               </span>
             </div>
           )}
+          {user && <SubscriptionNotice user={user} />}
           <div
             className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 ${hideGlobalMobileNav ? 'pb-0' : 'pb-24'} lg:pb-6`}
           >

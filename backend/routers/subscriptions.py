@@ -28,7 +28,8 @@ def payment_url(plan_id: str) -> str | None:
 
 @router.get("/api/subscription/plans")
 def list_subscription_plans():
-    return [{**plan, "paymentUrl": payment_url(plan["id"])} for plan in SUBSCRIPTION_PLANS.values()]
+    # Solo los planes que se pueden elegir: la prueba gratis es automática y no hay plan gratis para siempre.
+    return [{**plan, "paymentUrl": payment_url(plan["id"])} for plan in SUBSCRIPTION_PLANS.values() if plan["priceCOP"] > 0]
 
 
 @router.get("/api/subscription")
@@ -41,7 +42,7 @@ def get_business_subscription():
 
 
 class SubscriptionSelectionPayload(BaseModel):
-    planId: Literal["free", "entrepreneur", "business", "enterprise"]
+    planId: Literal["entrepreneur", "business", "enterprise"]
 
 
 @router.put("/api/subscription")
@@ -54,12 +55,7 @@ def request_subscription_plan(payload: SubscriptionSelectionPayload):
     plan = SUBSCRIPTION_PLANS[payload.planId]
     with connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        current = subscription_for_business(conn, business_id)
-        if payload.planId == "free":
-            conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status,pending_plan_id,started_at,expires_at,updated_at) VALUES (?, 'free','active',NULL,?,NULL,?) ON CONFLICT(business_id) DO UPDATE SET plan_id='free',status='active',pending_plan_id=NULL,started_at=excluded.started_at,expires_at=NULL,updated_at=excluded.updated_at", (business_id, now, now))
-            audit(conn, "subscription_plan_changed", "subscription", business_id, {"from": current["plan"]["id"], "to": "free"})
-            conn.commit()
-            return subscription_for_business(conn, business_id)
+        subscription_for_business(conn, business_id)  # crea la prueba si falta y normaliza vencimientos
         # Paid plan selection records a request only. It never pretends a payment has succeeded.
         conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status,pending_plan_id,started_at,expires_at,updated_at) VALUES (?, 'free','pending_payment',?,?,NULL,?) ON CONFLICT(business_id) DO UPDATE SET status='pending_payment',pending_plan_id=excluded.pending_plan_id,updated_at=excluded.updated_at", (business_id, payload.planId, now, now))
         audit(conn, "subscription_payment_pending", "subscription", business_id, {"requestedPlan": payload.planId, "priceCOP": plan["priceCOP"]})
