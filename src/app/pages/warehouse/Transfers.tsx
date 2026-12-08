@@ -176,6 +176,7 @@ export function WarehouseTransfers() {
                 <div className="space-y-1">
                   <Label className="text-xs">Origen *</Label>
                   <select
+                    aria-label="Origen"
                     value={originId}
                     onChange={event => setOriginId(event.target.value)}
                     className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
@@ -191,6 +192,7 @@ export function WarehouseTransfers() {
                 <div className="space-y-1">
                   <Label className="text-xs">Destino *</Label>
                   <select
+                    aria-label="Destino"
                     value={destinationId}
                     onChange={event => setDestinationId(event.target.value)}
                     className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
@@ -281,6 +283,7 @@ export function WarehouseTransfers() {
               <div className="space-y-1">
                 <Label className="text-xs">Notas</Label>
                 <Textarea
+                  aria-label="Notas"
                   value={notes}
                   onChange={event => setNotes(event.target.value)}
                   rows={2}

@@ -74,6 +74,7 @@ export function WarehouseReports() {
             <div className="space-y-1">
               <Label className="text-xs">Periodo de análisis</Label>
               <select
+                aria-label="Periodo de análisis"
                 value={periodDays}
                 onChange={event => {
                   setPeriodDays(event.target.value);
@@ -89,6 +90,7 @@ export function WarehouseReports() {
             <div className="space-y-1">
               <Label className="text-xs">Ventana de sin movimiento</Label>
               <select
+                aria-label="Ventana de sin movimiento"
                 value={noMovementDays}
                 onChange={event => {
                   setNoMovementDays(event.target.value);

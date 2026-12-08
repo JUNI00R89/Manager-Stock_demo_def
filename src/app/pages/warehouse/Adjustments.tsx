@@ -165,6 +165,7 @@ export function WarehouseAdjustments() {
                           <div className="space-y-1 sm:col-span-2">
                             <Label className="text-xs">Producto *</Label>
                             <ProductSelect
+                              aria-label="Producto"
                               products={products}
                               value={line.productId}
                               onChange={value => {
@@ -176,6 +177,7 @@ export function WarehouseAdjustments() {
                           <div className="space-y-1">
                             <Label className="text-xs">Variación *</Label>
                             <Input
+                              aria-label="Variación"
                               type="number"
                               step="0.001"
                               value={line.quantityDelta}
@@ -187,6 +189,7 @@ export function WarehouseAdjustments() {
                           <div className="space-y-1">
                             <Label className="text-xs">Unidad</Label>
                             <Input
+                              aria-label="Unidad"
                               value={line.unit}
                               onChange={event => updateLine(line.key, { unit: event.target.value })}
                               placeholder={product?.unit || 'unidad'}

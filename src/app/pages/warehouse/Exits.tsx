@@ -265,6 +265,7 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
                           <div className="space-y-1 sm:col-span-2 lg:col-span-4">
                             <Label className="text-xs">Producto *</Label>
                             <ProductSelect
+                              aria-label="Producto"
                               products={products}
                               value={line.productId}
                               onChange={value => changeProduct(line.key, value)}
@@ -273,6 +274,7 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
                           <div className="space-y-1">
                             <Label className="text-xs">Cantidad *</Label>
                             <Input
+                              aria-label="Cantidad"
                               type="number"
                               min="0.001"
                               step="0.001"
@@ -291,6 +293,7 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
                           <div className="space-y-1">
                             <Label className="text-xs">Unidad</Label>
                             <Input
+                              aria-label="Unidad"
                               value={line.unit}
                               onChange={event => updateLine(line.key, { unit: event.target.value })}
                               placeholder={product?.unit || 'unidad'}
@@ -300,6 +303,7 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
                           <div className="space-y-1 sm:col-span-2">
                             <Label className="text-xs">Lote específico (opcional)</Label>
                             <LotSelect
+                              aria-label="Lote específico (opcional)"
                               lots={lineLots}
                               value={line.lotId}
                               onChange={value => updateLine(line.key, { lotId: value })}
