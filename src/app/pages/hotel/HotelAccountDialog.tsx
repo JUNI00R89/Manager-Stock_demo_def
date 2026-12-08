@@ -263,7 +263,7 @@ export function HotelAccountDialog({
                 <dd className="text-right">{money(account.paidTotal)}</dd>
                 <dt>Devoluciones</dt>
                 <dd className="text-right">{money(account.refundedTotal)}</dd>
-                <dt>Cobrado neto</dt>
+                <dt>Abonos menos devoluciones</dt>
                 <dd className="text-right">{money(account.netPaidTotal)}</dd>
                 <dt className="font-bold">Saldo pendiente</dt>
                 <dd className="text-right font-bold">{money(account.balance)}</dd>

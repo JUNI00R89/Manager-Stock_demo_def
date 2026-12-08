@@ -8,6 +8,8 @@ type NoticeUser = Pick<AuthUser, 'role'> & Partial<Pick<AuthUser, 'readOnly' | '
 export interface SubscriptionNoticeContent {
   tone: 'info' | 'warning' | 'blocked';
   text: string;
+  /** Versión corta para el celular, donde el aviso completo ocupa varias líneas. */
+  shortText?: string;
   canChoosePlan: boolean;
 }
 
@@ -32,6 +34,7 @@ export function subscriptionNotice(user: NoticeUser, now = new Date()): Subscrip
   return {
     tone: days <= 7 ? 'warning' : 'info',
     text: `${left} de prueba gratis (hasta el ${until}). Después, elige un plan para seguir vendiendo; tus datos se conservan.`,
+    shortText: `Prueba gratis: ${days === 1 ? '1 día' : `${days} días`} (hasta el ${until})`,
     canChoosePlan: isOwner,
   };
 }
@@ -53,7 +56,14 @@ export function SubscriptionNotice({ user }: { user: NoticeUser }) {
       className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2 text-center text-xs font-medium ${toneClasses[notice.tone]}`}
     >
       <Icon size={14} className="shrink-0" aria-hidden="true" />
-      <span>{notice.text}</span>
+      {notice.shortText ? (
+        <>
+          <span className="sm:hidden">{notice.shortText}</span>
+          <span className="hidden sm:inline">{notice.text}</span>
+        </>
+      ) : (
+        <span>{notice.text}</span>
+      )}
       {notice.canChoosePlan && (
         <Link to="/subscription" className="font-semibold underline underline-offset-2">
           Elegir un plan

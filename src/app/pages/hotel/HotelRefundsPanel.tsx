@@ -128,7 +128,7 @@ export function HotelRefundsPanel({
     <section className="space-y-3 border-t pt-4">
       <h4 className="font-semibold">Devoluciones de pagos</h4>
       <p className="text-sm">
-        Devuelto: <strong>{money(account.refundedTotal)}</strong> · Cobrado neto:{' '}
+        Devuelto: <strong>{money(account.refundedTotal)}</strong> · Abonos menos devoluciones:{' '}
         <strong>{money(account.netPaidTotal)}</strong>
       </p>
       {account.closedAt && (
