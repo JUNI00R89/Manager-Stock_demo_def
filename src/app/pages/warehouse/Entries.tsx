@@ -171,10 +171,10 @@ export function WarehouseEntries() {
           description="Compras, devoluciones de clientes, donaciones y existencias iniciales. Cada línea actualiza el stock y queda trazada con usuario, fecha, lote y costo."
         />
 
-        <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_.8fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <form onSubmit={submit} className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="entry-type">Tipo de entrada *</Label>
                   <select
@@ -249,7 +249,7 @@ export function WarehouseEntries() {
                     const product = productById.get(line.productId);
                     return (
                       <div key={line.key} className="rounded-xl border border-border/70 bg-muted/20 p-3">
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                           <div className="space-y-1 sm:col-span-2 lg:col-span-4">
                             <Label className="text-xs">Producto *</Label>
                             <ProductSelect

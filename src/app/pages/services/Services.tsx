@@ -176,7 +176,7 @@ export function Services() {
             Actualizar
           </Button>
         </header>
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card className="rounded-2xl p-5">
             <div className="flex items-center gap-3">
               <span className="rounded-xl bg-[var(--brand-primary)]/10 p-3 text-[var(--brand-primary)]">
@@ -201,7 +201,7 @@ export function Services() {
           </Card>
         </section>
         {canManage && (
-          <section className="grid items-start gap-6 xl:grid-cols-[1.1fr_.9fr]">
+          <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1.1fr_.9fr]">
             <Card className="rounded-2xl p-5 sm:p-6">
               <div className="mb-5 flex items-center gap-3">
                 <span className="rounded-xl bg-slate-100 p-3 text-slate-700">
@@ -214,7 +214,7 @@ export function Services() {
                   <p className="text-sm text-muted-foreground">Define nombre, duración, precio y categoría.</p>
                 </div>
               </div>
-              <form onSubmit={submitService} className="grid gap-3 sm:grid-cols-2">
+              <form onSubmit={submitService} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="space-y-1.5 text-sm sm:col-span-2">
                   <span className="font-medium">Nombre</span>
                   <input
@@ -336,7 +336,7 @@ export function Services() {
             </Card>
           </section>
         )}
-        <section className="grid items-start gap-6 xl:grid-cols-[.9fr_1.1fr]">
+        <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[.9fr_1.1fr]">
           <Card style={{ display: canManage ? undefined : 'none' }} className="rounded-2xl p-5 sm:p-6">
             <div className="mb-4 flex items-center gap-3">
               <span className="rounded-xl bg-amber-50 p-3 text-amber-700">
@@ -461,7 +461,7 @@ export function Services() {
             {loading ? (
               <p className="py-8 text-center text-sm text-muted-foreground">Cargando servicios…</p>
             ) : services.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {services.map(service => (
                   <article key={service.id} className="rounded-xl border border-border p-4 transition hover:shadow-sm">
                     <div className="flex items-start justify-between gap-2">

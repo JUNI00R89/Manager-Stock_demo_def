@@ -552,7 +552,7 @@ export function Dashboard() {
 
             {forecastCards}
 
-            <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
               <Card className="p-5">
                 <div className="flex items-start justify-between">
                   <div>
@@ -667,7 +667,7 @@ export function Dashboard() {
             </div>
 
             {((posEnabled && canReadSales) || (inventoryEnabled && canReadCatalog)) && (
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {posEnabled && canReadSales && (
                   <Card className="overflow-hidden p-0">
                     <div className="flex items-center justify-between border-b border-border px-5 py-4">

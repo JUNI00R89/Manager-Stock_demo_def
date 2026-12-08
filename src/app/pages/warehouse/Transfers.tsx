@@ -169,10 +169,10 @@ export function WarehouseTransfers() {
           description="Mueve inventario de una ubicación a otra con asignación por lotes y doble movimiento (salida y entrada) cuando se envía y recibe."
         />
 
-        <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.1fr_.9fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <form onSubmit={submit} className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Origen *</Label>
                   <select
@@ -230,7 +230,7 @@ export function WarehouseTransfers() {
                       return (
                         <div
                           key={line.key}
-                          className="grid gap-2 rounded-lg border border-border/60 bg-muted/20 p-2 sm:grid-cols-[1fr_120px_220px_36px]"
+                          className="grid grid-cols-1 gap-2 rounded-lg border border-border/60 bg-muted/20 p-2 sm:grid-cols-[1fr_120px_220px_36px]"
                         >
                           <ProductSelect
                             products={products}

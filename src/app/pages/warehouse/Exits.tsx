@@ -168,11 +168,11 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
           }
         />
 
-        <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_.8fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <form onSubmit={submit} className="space-y-5">
               {isWaste ? (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="waste-reason">Motivo de la merma *</Label>
                     <select
@@ -261,7 +261,7 @@ export function WarehouseExits({ mode }: { mode: 'exit' | 'waste' }) {
                     const lineLots = lots.filter(lot => lot.productId === line.productId);
                     return (
                       <div key={line.key} className="rounded-xl border border-border/70 bg-muted/20 p-3">
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                           <div className="space-y-1 sm:col-span-2 lg:col-span-4">
                             <Label className="text-xs">Producto *</Label>
                             <ProductSelect

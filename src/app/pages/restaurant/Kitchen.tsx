@@ -215,13 +215,13 @@ export function Kitchen() {
       </div>
 
       {loading ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {[1, 2].map(item => (
             <div key={item} className="h-64 animate-pulse rounded-3xl border border-border bg-muted/50" />
           ))}
         </div>
       ) : tab === 'en_curso' ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <KitchenColumn
             title="Entrantes"
             subtitle="Pedidos esperando que alguien los tome"
@@ -288,7 +288,7 @@ export function Kitchen() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {finalized.map(order => (
                 <KitchenOrderCard
                   key={order.id}

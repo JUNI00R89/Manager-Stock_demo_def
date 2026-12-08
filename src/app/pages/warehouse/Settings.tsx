@@ -61,7 +61,7 @@ export function WarehouseSettings() {
           description="Controla políticas de stock negativo, alertas de vencimiento y ubicación por defecto."
         />
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <StatCard
             label="Stock negativo permitido"
             value={String(allowNegativeStock)}
@@ -101,7 +101,7 @@ export function WarehouseSettings() {
                 className="data-[state=checked]:bg-orange-600"
               />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="expiry">Días de alerta de vencimiento</Label>
                 <Input

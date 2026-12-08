@@ -161,7 +161,7 @@ export function Locations() {
           }
         />
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <StatCard
             label="Ubicaciones activas"
             value={locations.length}
@@ -182,7 +182,7 @@ export function Locations() {
         {canEdit && (
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <h2 className="font-semibold">{editingId ? 'Editar ubicación' : 'Nueva ubicación'}</h2>
-            <form onSubmit={save} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <form onSubmit={save} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1">
                 <Label className="text-xs">Código *</Label>
                 <Input
@@ -278,7 +278,7 @@ export function Locations() {
           </Card>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {allLocations.map(location => {
             const occupancy = Math.round(
               ((Number(location.lotUnits) || 0) / Math.max(1, Number(location.capacity) || 1)) * 100,

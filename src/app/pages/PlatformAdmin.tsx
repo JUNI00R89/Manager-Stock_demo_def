@@ -501,7 +501,7 @@ function BusinessDetailDialog({
           </div>
         </DialogHeader>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DetailItem label="Tipo de negocio" value={TYPE_LABELS[business.type] || business.type || '—'} />
           <DetailItem label="Registro" value={formatDate(business.createdAt)} />
           <DetailItem label="Usuarios" value={`${business.users} ${business.users === 1 ? 'cuenta' : 'cuentas'}`} />
@@ -1093,7 +1093,7 @@ export function PlatformAdmin() {
 
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
                 label="Negocios registrados"
                 value={loading && !stats ? '—' : (stats?.businesses ?? businesses.length)}
@@ -1127,7 +1127,7 @@ export function PlatformAdmin() {
               />
             </section>
 
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
               <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
                   <div>
@@ -1229,7 +1229,7 @@ export function PlatformAdmin() {
               </Card>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.1fr_.9fr]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_.9fr]">
               <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
                   <div>
@@ -1274,7 +1274,7 @@ export function PlatformAdmin() {
                   <h2 className="font-bold">Uso de la plataforma</h2>
                   <p className="mt-1 text-sm text-slate-500">Datos operativos de los negocios, no ingresos del SaaS.</p>
                 </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-xl bg-slate-50 p-3">
                     <p className="text-xs text-slate-500">Ventas completadas</p>
                     <p className="mt-1 text-xl font-bold">{stats?.completedSales ?? 0}</p>
@@ -1619,7 +1619,7 @@ export function PlatformAdmin() {
               </Card>
             ) : filteredSubscriptions.length ? (
               <>
-                <div className="grid gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   {pagedSubscriptions.map(subscription => {
                     const isBusy = subscriptionBusyId === subscription.businessId;
                     return (
@@ -1640,7 +1640,7 @@ export function PlatformAdmin() {
                           <SubscriptionStatusPill status={subscription.status} />
                         </div>
 
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="rounded-xl bg-slate-50 p-3">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                               Plan actual
@@ -1848,7 +1848,7 @@ export function PlatformAdmin() {
                     </p>
                   </div>
                 </div>
-                <form onSubmit={submitNewUser} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <form onSubmit={submitNewUser} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="new-user-name">Nombre completo</Label>
                     <Input

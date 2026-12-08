@@ -157,7 +157,7 @@ export function ProductOptionsManager({
               void save();
             }}
           >
-            <div className="grid gap-3 sm:grid-cols-[1fr_110px_110px]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_110px_110px]">
               <label className="text-sm">
                 Nombre del grupo
                 <Input
@@ -201,7 +201,7 @@ export function ProductOptionsManager({
               {draft.options.map((option, index) => (
                 <div
                   key={option.id ?? index}
-                  className="grid gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_110px_1fr_90px_auto]"
+                  className="grid grid-cols-1 gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_110px_1fr_90px_auto]"
                 >
                   <Input
                     aria-label="Nombre de la opción"
@@ -271,7 +271,7 @@ export function ProductOptionsManager({
 
             <fieldset className="space-y-1">
               <legend className="text-sm font-semibold">Productos que ofrecen este grupo</legend>
-              <div className="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
+              <div className="grid grid-cols-1 max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
                 {menuItems.map(product => (
                   <label
                     key={product.id}

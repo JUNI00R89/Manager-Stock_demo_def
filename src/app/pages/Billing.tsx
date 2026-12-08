@@ -81,7 +81,7 @@ export function Billing() {
               }}
             >
               <h2 className="font-semibold">Datos del emisor</h2>
-              <fieldset disabled={!canManage || busy} className="grid gap-4 sm:grid-cols-2">
+              <fieldset disabled={!canManage || busy} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {(
                   [
                     ['legalName', 'Razón social'],
@@ -144,7 +144,7 @@ export function Billing() {
                 El detalle se conserva tal como está ahora. Modificar el catálogo o el cliente después no cambia este
                 borrador.
               </p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="text-sm">
                   Origen
                   <select
