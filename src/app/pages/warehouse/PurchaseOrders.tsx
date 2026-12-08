@@ -386,7 +386,7 @@ export function WarehousePurchaseOrders() {
                 Usar todas en la orden
               </Button>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {replenishment.slice(0, 6).map(item => (
                 <div key={item.id} className="rounded-xl border border-blue-200/70 bg-card p-3 dark:border-blue-900/60">
                   <p className="truncate font-semibold" title={item.name}>
@@ -444,7 +444,7 @@ export function WarehousePurchaseOrders() {
               </Button>
             </div>
             <form onSubmit={submitReceive} className="mt-5 space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Factura del proveedor</Label>
                   <Input
@@ -479,7 +479,7 @@ export function WarehousePurchaseOrders() {
                         Pendiente: {fmtQty(line.pending)} {line.productUnit}
                       </p>
                     </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       <div className="space-y-1">
                         <Label className="text-xs">Cantidad recibida *</Label>
                         <Input
@@ -554,7 +554,7 @@ export function WarehousePurchaseOrders() {
           </Card>
         )}
 
-        <div className="grid gap-5 xl:grid-cols-[1.05fr_.95fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.05fr_.95fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/40">
@@ -571,7 +571,7 @@ export function WarehousePurchaseOrders() {
               </div>
             ) : (
               <form onSubmit={createOrder} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <Label className="text-xs">Proveedor *</Label>
                     <select
@@ -617,7 +617,7 @@ export function WarehousePurchaseOrders() {
                       return (
                         <div
                           key={line.key}
-                          className="grid gap-2 rounded-lg border border-border/60 bg-muted/20 p-2 sm:grid-cols-[1fr_100px_110px_36px]"
+                          className="grid grid-cols-1 gap-2 rounded-lg border border-border/60 bg-muted/20 p-2 sm:grid-cols-[1fr_100px_110px_36px]"
                         >
                           <ProductSelect
                             products={products}

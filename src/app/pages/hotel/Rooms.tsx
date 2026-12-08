@@ -210,7 +210,7 @@ export function Rooms() {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <div className="space-y-2">
                 <Label htmlFor="room-number">Número *</Label>
                 <Input
@@ -334,7 +334,7 @@ export function Rooms() {
               .map(floor => (
                 <section key={floor} className="space-y-3">
                   <h2 className="text-lg font-semibold text-foreground">Piso {floor}</h2>
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {rooms
                       .filter(r => r.floor === floor)
                       .map(room => {

@@ -89,7 +89,7 @@ export function WarehouseOverview() {
           <Card className="rounded-2xl p-12 text-center text-muted-foreground">Cargando bodega…</Card>
         ) : overview ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
               <StatCard
                 label="Valor al costo"
                 value={money(overview.totalValue)}
@@ -127,7 +127,7 @@ export function WarehouseOverview() {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {visibleQuickActions.map(action => (
                 <Link
                   key={action.to}
@@ -142,7 +142,7 @@ export function WarehouseOverview() {
               ))}
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.1fr_.9fr]">
               <Card className="rounded-2xl border-border/70 p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -220,7 +220,7 @@ export function WarehouseOverview() {
               </Card>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
                 <div className="flex items-center justify-between gap-3 border-b border-border p-5">
                   <div>
