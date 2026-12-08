@@ -5,12 +5,12 @@ import { ProfessionalScheduleDialog } from '../../components/ProfessionalSchedul
 import { ServiceCheckoutDialog } from '../../components/ServiceCheckoutDialog';
 import { useAuth } from '../../context/AuthContext';
 import { canPerformAction } from '../../security/permissions';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { Layout } from '../../components/Layout';
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
-import { CalendarDays, Clock, User, Scissors, Check, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, User, Scissors, Check, X } from 'lucide-react';
 import type { Cita, Profesional, Servicio } from '../../utils/types';
 import {
   dataService,
@@ -68,6 +68,23 @@ const ESTADO_CONFIG: Record<Cita['estado'], { label: string; color: string; bg: 
 const HOURS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 const DAYS_OF_WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
+function shiftDays(iso: string, days: number) {
+  const d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function shortDate(iso: string, extra: Intl.DateTimeFormatOptions = {}) {
+  return new Date(iso + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', ...extra });
+}
+
+function openOnKey(e: KeyboardEvent<HTMLElement>, open: () => void) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    open();
+  }
+}
+
 export function Appointments() {
   const { user } = useAuth();
   const canManage = canPerformAction(user, 'services.manage');
@@ -79,6 +96,8 @@ export function Appointments() {
   const [viewMode, setViewMode] = useState<ViewMode>('semana');
   const [selectedPro, setSelectedPro] = useState<string | 'todos'>('todos');
   const [selectedCita, setSelectedCita] = useState<Cita | null>(null);
+  // null = the week (or day) of today; otherwise the date the agenda is showing.
+  const [anchorKey, setAnchorKey] = useState<string | null>(null);
   const [editingCita, setEditingCita] = useState(false);
   const [editForm, setEditForm] = useState({
     serviceId: '',
@@ -103,6 +122,7 @@ export function Appointments() {
     month: '2-digit',
     day: '2-digit',
   }).format(today);
+  const viewKey = anchorKey ?? todayKey;
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -278,17 +298,26 @@ export function Appointments() {
   const todayCitas = filteredCitas.filter(c => c.fecha === todayKey);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(todayKey + 'T12:00:00');
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const d = new Date(viewKey + 'T12:00:00');
+    const iso = shiftDays(viewKey, -((d.getDay() + 6) % 7) + i);
     return { label: DAYS_OF_WEEK[i], iso, isToday: iso === todayKey };
   });
+  const step = viewMode === 'semana' ? 7 : 1;
+  const rangeLabel =
+    viewMode === 'semana'
+      ? `${shortDate(weekDays[0].iso)} – ${shortDate(weekDays[6].iso)}`
+      : shortDate(viewKey, { weekday: 'long' });
+  const closeCita = () => {
+    setSelectedCita(null);
+    setEditingCita(false);
+    setConfirmDeleteCita(false);
+  };
 
   const gridColumns =
     viewMode === 'dia'
       ? professionals
           .filter(p => selectedPro === 'todos' || p.id === selectedPro)
-          .map(p => ({ key: p.id, iso: todayKey, label: p.nombre, isToday: true, professionalId: p.id }))
+          .map(p => ({ key: p.id, iso: viewKey, label: p.nombre, isToday: viewKey === todayKey, professionalId: p.id }))
       : weekDays.map(d => ({ ...d, key: d.iso, professionalId: '' }));
   const visibleDates = new Set(gridColumns.map(d => d.iso));
   const gridHours = [
@@ -330,6 +359,33 @@ export function Appointments() {
                 {v === 'semana' ? 'Semana' : 'Día'}
               </button>
             ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 min-w-11"
+              aria-label={viewMode === 'semana' ? 'Semana anterior' : 'Día anterior'}
+              onClick={() => setAnchorKey(shiftDays(viewKey, -step))}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </Button>
+            <Button variant="outline" size="sm" className="min-h-11" onClick={() => setAnchorKey(null)}>
+              Hoy
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 min-w-11"
+              aria-label={viewMode === 'semana' ? 'Semana siguiente' : 'Día siguiente'}
+              onClick={() => setAnchorKey(shiftDays(viewKey, step))}
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </Button>
+            <span className="ml-1 text-sm font-medium text-foreground" aria-live="polite">
+              {rangeLabel}
+            </span>
           </div>
 
           <div className="flex gap-1">
@@ -424,7 +480,11 @@ export function Appointments() {
                             return (
                               <div
                                 key={cita.id}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`Cita de ${cita.clienteNombre}, ${cita.servicioNombre}, ${cita.horaInicio}`}
                                 onClick={() => setSelectedCita(cita)}
+                                onKeyDown={e => openOnKey(e, () => setSelectedCita(cita))}
                                 className={`px-2 py-1 rounded-lg border ${cfg.bg} ${cfg.border} cursor-pointer hover:opacity-80 transition-opacity`}
                               >
                                 {canManage && ['reservada', 'confirmada'].includes(cita.estado) && (
@@ -475,7 +535,11 @@ export function Appointments() {
                   <Card
                     key={cita.id}
                     className={`p-4 border ${cfg.border} cursor-pointer hover:shadow-sm transition-shadow`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Cita de ${cita.clienteNombre}, ${cita.servicioNombre}, ${cita.horaInicio}`}
                     onClick={() => setSelectedCita(cita)}
+                    onKeyDown={e => openOnKey(e, () => setSelectedCita(cita))}
                   >
                     <div className="flex items-center gap-3">
                       <div
@@ -512,20 +576,30 @@ export function Appointments() {
           return (
             <div
               className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-              onClick={() => setSelectedCita(null)}
+              onClick={closeCita}
+              onKeyDown={e => {
+                if (e.key === 'Escape') closeCita();
+              }}
             >
-              <Card className="w-full max-w-sm p-6 border border-border" onClick={e => e.stopPropagation()}>
+              <Card
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cita-detalle-titulo"
+                className="w-full max-w-sm p-6 border border-border"
+                onClick={e => e.stopPropagation()}
+              >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold text-foreground">Detalles de cita</h3>
+                  <h3 id="cita-detalle-titulo" className="font-bold text-foreground">
+                    Detalles de cita
+                  </h3>
                   <button
-                    onClick={() => {
-                      setSelectedCita(null);
-                      setEditingCita(false);
-                      setConfirmDeleteCita(false);
-                    }}
+                    type="button"
+                    aria-label="Cerrar"
+                    autoFocus
+                    onClick={closeCita}
                     className="p-1 hover:text-red-500 text-muted-foreground"
                   >
-                    <X size={18} />
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
                 {editingCita ? (
