@@ -93,7 +93,7 @@ export function Downloads() {
         </header>
         <WebAppCard />
         <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">Instaladores</h2>
-        <section className="mt-4 grid gap-4 sm:grid-cols-2">
+        <section className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {platforms.map(platform => {
             const Icon = platform.icon;
             const available = !!platform.download;

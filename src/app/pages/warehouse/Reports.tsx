@@ -74,6 +74,7 @@ export function WarehouseReports() {
             <div className="space-y-1">
               <Label className="text-xs">Periodo de análisis</Label>
               <select
+                aria-label="Periodo de análisis"
                 value={periodDays}
                 onChange={event => {
                   setPeriodDays(event.target.value);
@@ -89,6 +90,7 @@ export function WarehouseReports() {
             <div className="space-y-1">
               <Label className="text-xs">Ventana de sin movimiento</Label>
               <select
+                aria-label="Ventana de sin movimiento"
                 value={noMovementDays}
                 onChange={event => {
                   setNoMovementDays(event.target.value);
@@ -109,7 +111,7 @@ export function WarehouseReports() {
           <Card className="rounded-2xl p-12 text-center text-muted-foreground">Generando reportes…</Card>
         ) : report ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Valor total del inventario"
                 value={money(report.totalValue)}
@@ -140,7 +142,7 @@ export function WarehouseReports() {
               />
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               <Card className="rounded-2xl border-border/70 p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -231,7 +233,7 @@ export function WarehouseReports() {
               </Card>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               <Card className="rounded-2xl border-border/70 p-5 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">

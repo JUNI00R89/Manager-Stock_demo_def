@@ -101,7 +101,7 @@ export function SaleDetail() {
             {labels[sale.status]}
           </Badge>
         </div>
-        <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]">
           <div className="space-y-5">
             <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
               <div className="flex items-center justify-between border-b border-border/70 px-5 py-4">
@@ -153,7 +153,7 @@ export function SaleDetail() {
                 </div>
               </div>
               <Separator className="my-4" />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs text-muted-foreground">Cliente</p>
                   <p className="mt-1 font-medium">{sale.customer || 'Cliente general'}</p>

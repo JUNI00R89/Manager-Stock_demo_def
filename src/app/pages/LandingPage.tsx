@@ -160,7 +160,7 @@ export function LandingPage() {
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(120,152,137,.22),transparent_42%),linear-gradient(140deg,#f7fafb_0%,#eef4f4_48%,#f9fafb_100%)]"
         />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.08fr_.92fr] lg:py-28">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.08fr_.92fr] lg:py-28">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-[var(--brand-primary)]/20 bg-white/80 px-3 py-1.5 text-xs font-semibold text-[var(--brand-primary)]">
               <span className="h-2 w-2 rounded-full bg-[var(--brand-secondary)]" />
@@ -261,7 +261,7 @@ export function LandingPage() {
             className="absolute -right-12 -top-16 h-64 w-64 rounded-full bg-teal-400/10 blur-3xl"
             aria-hidden="true"
           />
-          <div className="relative grid items-center gap-8 md:grid-cols-[.9fr_1.1fr]">
+          <div className="relative grid grid-cols-1 items-center gap-8 md:grid-cols-[.9fr_1.1fr]">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.2em] text-teal-200">Explora la plataforma</p>
               <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">Herramientas para trabajar con más claridad.</h2>
@@ -336,7 +336,7 @@ export function LandingPage() {
             El alcance depende del tipo de negocio, de los módulos habilitados y de los permisos de cada usuario.
           </p>
         </div>
-        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
@@ -366,7 +366,7 @@ export function LandingPage() {
               separados.
             </p>
           </div>
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {businessTypes.map(({ icon: Icon, title, text }) => (
               <article key={title} className="flex gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--brand-primary)] shadow-sm">
@@ -394,7 +394,7 @@ export function LandingPage() {
           </p>
         </div>
         {publicPlans.length ? (
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {publicPlans.map(plan => (
               <article
                 key={plan.id}
