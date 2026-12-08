@@ -356,6 +356,7 @@ export function POS() {
   const afterDiscount = subtotal - discountAmount;
   const tax = afterDiscount * TAX_RATE;
   const total = afterDiscount + tax;
+  const cartUnits = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   // Keyboard shortcuts for the cashier: F2 search, F4 charge (a disabled button ignores the click).
   useEffect(() => {
@@ -907,7 +908,7 @@ export function POS() {
               className="h-12 w-full rounded-xl bg-gray-900 text-white shadow-lg hover:bg-gray-800"
             >
               <ShoppingCart size={18} className="mr-2" aria-hidden="true" />
-              Ver carrito · {cart.reduce((s, i) => s + i.quantity, 0)} items · {money(total)}
+              Ver carrito · {cartUnits} {cartUnits === 1 ? 'producto' : 'productos'} · {money(total)}
             </Button>
           </div>
         )}
