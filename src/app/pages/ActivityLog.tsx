@@ -63,7 +63,7 @@ export function ActivityLog() {
             Actualizar
           </Button>
         </header>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card className="rounded-2xl border-border/70 p-5">
             <p className="text-sm text-muted-foreground">Eventos cargados</p>
             <p className="mt-2 text-3xl font-bold">{rows.length}</p>

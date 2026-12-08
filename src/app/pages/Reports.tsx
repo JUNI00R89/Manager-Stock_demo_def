@@ -165,7 +165,7 @@ export function Reports() {
     </div>
   );
   const filterFields = (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_200px_auto]">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_200px_auto]">
       <div className="space-y-1.5">
         <label htmlFor="reportStart" className="text-xs font-semibold text-muted-foreground">
           Desde
@@ -518,7 +518,7 @@ export function Reports() {
             </p>
           </Card>
         </div>
-        <div className="grid gap-5 xl:grid-cols-[1.4fr_.8fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.4fr_.8fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>

@@ -83,7 +83,7 @@ export function SuspendedBusiness() {
               </div>
             </div>
           </div>
-          <div className="grid gap-4 p-6 sm:grid-cols-2 sm:p-8">
+          <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 sm:p-8">
             <div className="rounded-2xl border border-border p-4">
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <ShieldCheck size={15} /> Motivo de suspensión

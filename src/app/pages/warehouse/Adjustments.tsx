@@ -104,7 +104,7 @@ export function WarehouseAdjustments() {
           description="Registra diferencias con un motivo obligatorio. Cada ajuste conserva existencias anteriores y posteriores, usuario, fecha y trazabilidad."
         />
 
-        <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_.8fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <form onSubmit={submit} className="space-y-5">
               <div className="space-y-2">
@@ -161,10 +161,11 @@ export function WarehouseAdjustments() {
                     const after = product ? product.stock + delta : null;
                     return (
                       <div key={line.key} className="rounded-xl border border-border/70 bg-muted/20 p-3">
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                           <div className="space-y-1 sm:col-span-2">
                             <Label className="text-xs">Producto *</Label>
                             <ProductSelect
+                              aria-label="Producto"
                               products={products}
                               value={line.productId}
                               onChange={value => {
@@ -176,6 +177,7 @@ export function WarehouseAdjustments() {
                           <div className="space-y-1">
                             <Label className="text-xs">Variación *</Label>
                             <Input
+                              aria-label="Variación"
                               type="number"
                               step="0.001"
                               value={line.quantityDelta}
@@ -187,6 +189,7 @@ export function WarehouseAdjustments() {
                           <div className="space-y-1">
                             <Label className="text-xs">Unidad</Label>
                             <Input
+                              aria-label="Unidad"
                               value={line.unit}
                               onChange={event => updateLine(line.key, { unit: event.target.value })}
                               placeholder={product?.unit || 'unidad'}

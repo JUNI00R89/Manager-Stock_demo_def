@@ -10,6 +10,7 @@ describe('subscriptionNotice', () => {
     expect(notice?.tone).toBe('info');
     expect(notice?.text).toContain('Te quedan 30 días de prueba gratis');
     expect(notice?.text).toContain('5 de enero');
+    expect(notice?.shortText).toBe('Prueba gratis: 30 días (hasta el 5 de enero)');
     expect(notice?.canChoosePlan).toBe(true);
   });
 
