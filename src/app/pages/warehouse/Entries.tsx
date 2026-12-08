@@ -253,6 +253,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1 sm:col-span-2 lg:col-span-4">
                             <Label className="text-xs">Producto *</Label>
                             <ProductSelect
+                              aria-label="Producto"
                               products={products}
                               value={line.productId}
                               onChange={value => changeProduct(line.key, value)}
@@ -261,6 +262,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1">
                             <Label className="text-xs">Cantidad *</Label>
                             <Input
+                              aria-label="Cantidad"
                               type="number"
                               min="0.001"
                               step="0.001"
@@ -277,6 +279,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1">
                             <Label className="text-xs">Unidad</Label>
                             <Input
+                              aria-label="Unidad"
                               value={line.unit}
                               onChange={event => updateLine(line.key, { unit: event.target.value })}
                               placeholder={product?.unit || 'unidad'}
@@ -286,6 +289,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1">
                             <Label className="text-xs">Costo unitario (COP)</Label>
                             <Input
+                              aria-label="Costo unitario (COP)"
                               type="number"
                               min="0"
                               step="1"
@@ -298,6 +302,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1">
                             <Label className="text-xs">Ubicación</Label>
                             <select
+                              aria-label="Ubicación"
                               value={line.locationId}
                               onChange={event => updateLine(line.key, { locationId: event.target.value })}
                               className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
@@ -313,6 +318,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1">
                             <Label className="text-xs">Lote</Label>
                             <Input
+                              aria-label="Lote"
                               value={line.lotCode}
                               onChange={event => updateLine(line.key, { lotCode: event.target.value })}
                               placeholder="Ej. L-2026-001"
@@ -322,6 +328,7 @@ export function WarehouseEntries() {
                           <div className="space-y-1">
                             <Label className="text-xs">Vencimiento</Label>
                             <Input
+                              aria-label="Vencimiento"
                               type="date"
                               value={line.expiryDate}
                               onChange={event => updateLine(line.key, { expiryDate: event.target.value })}

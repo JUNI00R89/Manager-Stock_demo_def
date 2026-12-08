@@ -186,6 +186,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Código *</Label>
                 <Input
+                  aria-label="Código"
                   value={draft.code}
                   onChange={event => setDraft(prev => ({ ...prev, code: event.target.value }))}
                   placeholder="Ej. A-1-R1"
@@ -195,6 +196,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Nombre</Label>
                 <Input
+                  aria-label="Nombre"
                   value={draft.name}
                   onChange={event => setDraft(prev => ({ ...prev, name: event.target.value }))}
                   placeholder="Ej. Cocina fría"
@@ -204,6 +206,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Zona</Label>
                 <Input
+                  aria-label="Zona"
                   value={draft.zone}
                   onChange={event => setDraft(prev => ({ ...prev, zone: event.target.value }))}
                   placeholder="A"
@@ -213,6 +216,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Pasillo</Label>
                 <Input
+                  aria-label="Pasillo"
                   value={draft.aisle}
                   onChange={event => setDraft(prev => ({ ...prev, aisle: event.target.value }))}
                   className="h-10 rounded-xl"
@@ -221,6 +225,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Rack</Label>
                 <Input
+                  aria-label="Rack"
                   value={draft.rack}
                   onChange={event => setDraft(prev => ({ ...prev, rack: event.target.value }))}
                   className="h-10 rounded-xl"
@@ -230,6 +235,7 @@ export function Locations() {
                 <div className="space-y-1">
                   <Label className="text-xs">Nivel</Label>
                   <Input
+                    aria-label="Nivel"
                     type="number"
                     min="0"
                     max="999"
@@ -241,6 +247,7 @@ export function Locations() {
                 <div className="space-y-1">
                   <Label className="text-xs">Capacidad</Label>
                   <Input
+                    aria-label="Capacidad"
                     type="number"
                     min="0"
                     step="1"

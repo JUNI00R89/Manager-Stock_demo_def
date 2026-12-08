@@ -448,6 +448,7 @@ export function WarehousePurchaseOrders() {
                 <div className="space-y-1">
                   <Label className="text-xs">Factura del proveedor</Label>
                   <Input
+                    aria-label="Factura del proveedor"
                     value={invoiceRef}
                     onChange={event => setInvoiceRef(event.target.value)}
                     maxLength={120}
@@ -458,6 +459,7 @@ export function WarehousePurchaseOrders() {
                 <div className="space-y-1">
                   <Label className="text-xs">Notas de recepción</Label>
                   <Input
+                    aria-label="Notas de recepción"
                     value={receiveNotes}
                     onChange={event => setReceiveNotes(event.target.value)}
                     maxLength={1000}
@@ -483,6 +485,7 @@ export function WarehousePurchaseOrders() {
                       <div className="space-y-1">
                         <Label className="text-xs">Cantidad recibida *</Label>
                         <Input
+                          aria-label="Cantidad recibida"
                           type="number"
                           min="0"
                           step="0.001"
@@ -495,6 +498,7 @@ export function WarehousePurchaseOrders() {
                       <div className="space-y-1">
                         <Label className="text-xs">Costo unitario</Label>
                         <Input
+                          aria-label="Costo unitario"
                           type="number"
                           min="0"
                           step="1"
@@ -506,6 +510,7 @@ export function WarehousePurchaseOrders() {
                       <div className="space-y-1">
                         <Label className="text-xs">Ubicación</Label>
                         <select
+                          aria-label="Ubicación"
                           value={line.locationId}
                           onChange={event => updateReceiveLine(line.itemId, { locationId: event.target.value })}
                           className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
@@ -521,6 +526,7 @@ export function WarehousePurchaseOrders() {
                       <div className="space-y-1">
                         <Label className="text-xs">Lote</Label>
                         <Input
+                          aria-label="Lote"
                           value={line.lotCode}
                           onChange={event => updateReceiveLine(line.itemId, { lotCode: event.target.value })}
                           placeholder="Código de lote"
@@ -530,6 +536,7 @@ export function WarehousePurchaseOrders() {
                       <div className="space-y-1">
                         <Label className="text-xs">Vencimiento</Label>
                         <Input
+                          aria-label="Vencimiento"
                           type="date"
                           value={line.expiryDate}
                           onChange={event => updateReceiveLine(line.itemId, { expiryDate: event.target.value })}
@@ -575,6 +582,7 @@ export function WarehousePurchaseOrders() {
                   <div className="space-y-1">
                     <Label className="text-xs">Proveedor *</Label>
                     <select
+                      aria-label="Proveedor"
                       value={supplierId}
                       onChange={event => setSupplierId(event.target.value)}
                       className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
@@ -590,6 +598,7 @@ export function WarehousePurchaseOrders() {
                   <div className="space-y-1">
                     <Label className="text-xs">Fecha esperada</Label>
                     <Input
+                      aria-label="Fecha esperada"
                       type="date"
                       value={expectedDate}
                       onChange={event => setExpectedDate(event.target.value)}
@@ -670,6 +679,7 @@ export function WarehousePurchaseOrders() {
                 <div className="space-y-1">
                   <Label className="text-xs">Notas</Label>
                   <Textarea
+                    aria-label="Notas"
                     value={notes}
                     onChange={event => setNotes(event.target.value)}
                     rows={2}
