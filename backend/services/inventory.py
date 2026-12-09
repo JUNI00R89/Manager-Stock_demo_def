@@ -391,7 +391,7 @@ def inventory_location_out(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "aisle": row["aisle"], "rack": row["rack"], "level": int(row["level"] or 0),
         "capacity": float(row["capacity"] or 0), "active": bool(row["active"]),
         "productCount": int(product_count or 0), "lotUnits": float(lot_units or 0),
-        "label": " · ".join(part for part in [row["zone"], row["aisle"], row["rack"], f"Nivel {row['level']}"] if part),
+        "label": " · ".join(part for part in [row["name"], row["zone"], row["aisle"], row["rack"], f"Nivel {row['level']}"] if part),
         "createdAt": timestamp_iso(row["created_at"]),
     }
 
