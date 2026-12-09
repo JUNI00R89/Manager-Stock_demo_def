@@ -737,7 +737,7 @@ export interface AuthUser {
   /** Sidebar paths this user chose to hide (visual only). */
   hiddenNav?: string[];
   /** Qué ve: la app completa o solo la pantalla de mesero (celular propio o compartido). */
-  screen?: 'full' | 'waiter' | 'waiter_shared';
+  screen?: UserScreen;
 }
 
 export interface AuthResponse {
@@ -1357,12 +1357,17 @@ export interface BusinessUserRecord {
   customRoleName?: string | null;
   active: boolean;
   createdAt: string;
+  screen?: UserScreen;
 }
+/** Qué ve el usuario: la app completa o solo la pantalla de mesero (celular propio o compartido). */
+export type UserScreen = 'full' | 'waiter' | 'waiter_shared';
 export interface CustomRoleRecord {
   id: string;
   name: string;
   permissions: string[];
   createdAt: string;
+  /** 'waiter': el rol Mesero que crea el sistema; no se puede borrar. */
+  preset?: 'waiter' | null;
 }
 export async function getBusinessUsers() {
   return api<BusinessUserRecord[]>('/users');
@@ -1388,12 +1393,13 @@ export async function createBusinessUser(payload: {
   password: string;
   role: 'business_admin' | 'cashier';
   customRoleId?: string | null;
+  screen?: UserScreen;
 }) {
   return api<BusinessUserRecord>('/users', { method: 'POST', body: JSON.stringify(payload) });
 }
 export async function updateBusinessUser(
   id: string,
-  patch: { role?: 'business_admin' | 'cashier'; customRoleId?: string | null; active?: boolean },
+  patch: { role?: 'business_admin' | 'cashier'; customRoleId?: string | null; active?: boolean; screen?: UserScreen },
 ) {
   return api<BusinessUserRecord>(`/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
