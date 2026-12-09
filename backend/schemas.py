@@ -341,12 +341,14 @@ class CreateStaffPayload(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: Literal["business_admin", "cashier"] = "cashier"
     customRoleId: str | None = Field(default=None, max_length=80)
+    screen: Literal["full", "waiter", "waiter_shared"] | None = None
 
 
 class UpdateStaffPayload(BaseModel):
     role: Literal["business_admin", "cashier"] | None = None
     customRoleId: str | None = Field(default=None, max_length=80)
     active: bool | None = None
+    screen: Literal["full", "waiter", "waiter_shared"] | None = None
 
 
 class CustomRolePayload(BaseModel):

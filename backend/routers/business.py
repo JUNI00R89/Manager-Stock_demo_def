@@ -126,16 +126,30 @@ def restore_business_type_transition(transition_id: str):
         return {"ok": True, "config": old_config}
 
 
+STAFF_SELECT = """SELECT u.id,u.business_id,u.full_name,u.email,u.role,u.custom_role_id,u.active,u.created_at,u.app_screen,
+    cr.name AS custom_role_name FROM auth_users u LEFT JOIN custom_roles cr ON cr.id=u.custom_role_id"""
+
+
+def staff_out(row: sqlite3.Row) -> dict:
+    return {"id": row["id"], "businessId": row["business_id"], "name": row["full_name"], "email": row["email"], "role": row["role"],
+            "customRoleId": row["custom_role_id"], "customRoleName": row["custom_role_name"],
+            "active": bool(row["active"]), "createdAt": row["created_at"], "screen": row["app_screen"]}
+
+
+def require_screen_allowed(conn: sqlite3.Connection, business_id: str, screen: str | None) -> None:
+    if screen in (None, "full"):
+        return
+    business = conn.execute("SELECT business_type FROM businesses WHERE id=?", (business_id,)).fetchone()
+    if canonical_business_type(business["business_type"] if business else None) != "food":
+        raise HTTPException(422, "La pantalla de mesero solo está disponible en negocios de comidas.")
+
+
 @router.get("/api/users")
 def list_business_users():
     business_id = current_business_id()
     with connection() as conn:
-        rows = conn.execute("""SELECT u.id,u.business_id,u.full_name,u.email,u.role,u.custom_role_id,u.active,u.created_at,
-            cr.name AS custom_role_name FROM auth_users u LEFT JOIN custom_roles cr ON cr.id=u.custom_role_id
-            WHERE u.business_id=? ORDER BY u.created_at""", (business_id,)).fetchall()
-        return [{"id": r["id"], "businessId": r["business_id"], "name": r["full_name"], "email": r["email"], "role": r["role"],
-            "customRoleId": r["custom_role_id"], "customRoleName": r["custom_role_name"],
-            "active": bool(r["active"]), "createdAt": r["created_at"]} for r in rows]
+        rows = conn.execute(STAFF_SELECT + " WHERE u.business_id=? ORDER BY u.created_at", (business_id,)).fetchall()
+        return [staff_out(r) for r in rows]
 
 
 @router.get("/api/custom-roles")
@@ -144,8 +158,25 @@ def list_custom_roles():
     if identity["role"] not in {"owner", "business_admin"}:
         raise HTTPException(403, "No tienes permiso para consultar los roles personalizados.")
     with connection() as conn:
-        rows = conn.execute("SELECT id,name,permissions_json,created_at FROM custom_roles WHERE business_id=? ORDER BY name", (current_business_id(),)).fetchall()
-        return [{"id": r["id"], "name": r["name"], "permissions": json.loads(r["permissions_json"] or "[]"), "createdAt": r["created_at"]} for r in rows]
+        ensure_waiter_role(conn, current_business_id())
+        rows = conn.execute("SELECT id,name,permissions_json,created_at,preset FROM custom_roles WHERE business_id=? ORDER BY name", (current_business_id(),)).fetchall()
+        return [custom_role_out(r) for r in rows]
+
+
+def ensure_waiter_role(conn: sqlite3.Connection, business_id: str) -> None:
+    """Los negocios de comidas traen el rol Mesero (pedidos, sin caja); si ya hay uno con ese nombre, se usa ese."""
+    business = conn.execute("SELECT business_type FROM businesses WHERE id=?", (business_id,)).fetchone()
+    if not business or canonical_business_type(business["business_type"]) != "food":
+        return
+    if conn.execute("SELECT 1 FROM custom_roles WHERE business_id=? AND preset='waiter'", (business_id,)).fetchone():
+        return
+    named = conn.execute("SELECT id FROM custom_roles WHERE business_id=? AND lower(name)='mesero'", (business_id,)).fetchone()
+    if named:
+        conn.execute("UPDATE custom_roles SET preset='waiter' WHERE id=?", (named["id"],))
+        return
+    owner = conn.execute("SELECT id FROM auth_users WHERE business_id=? AND role='owner' ORDER BY created_at LIMIT 1", (business_id,)).fetchone()
+    conn.execute("INSERT INTO custom_roles (id,business_id,name,permissions_json,created_by,preset) VALUES (?,?,?,?,?,'waiter')",
+                 (f"ROLE-{uuid.uuid4().hex[:12].upper()}", business_id, "Mesero", json.dumps(expand_role_permissions(["orders.manage"])), owner["id"] if owner else None))
 
 
 def require_role_owner() -> dict:
@@ -156,7 +187,8 @@ def require_role_owner() -> dict:
 
 
 def custom_role_out(row: sqlite3.Row) -> dict:
-    return {"id": row["id"], "name": row["name"], "permissions": json.loads(row["permissions_json"]), "createdAt": row["created_at"]}
+    return {"id": row["id"], "name": row["name"], "permissions": json.loads(row["permissions_json"] or "[]"),
+            "createdAt": row["created_at"], "preset": row["preset"]}
 
 
 def expand_role_permissions(requested: list[str]) -> list[str]:
@@ -209,7 +241,7 @@ def create_custom_role(payload: CustomRolePayload):
         except sqlite3.IntegrityError as exc:
             raise HTTPException(409, "Ya existe un rol con ese nombre en este negocio.") from exc
         audit(conn, "create", "custom_role", role_id, {"name": payload.name, "permissions": permissions})
-        return custom_role_out(conn.execute("SELECT id,name,permissions_json,created_at FROM custom_roles WHERE id=?", (role_id,)).fetchone())
+        return custom_role_out(conn.execute("SELECT id,name,permissions_json,created_at,preset FROM custom_roles WHERE id=?", (role_id,)).fetchone())
 
 
 @router.put("/api/custom-roles/{role_id}")
@@ -226,7 +258,7 @@ def update_custom_role(role_id: str, payload: CustomRolePayload):
             raise HTTPException(404, "Rol no encontrado.")
         # The middleware reads role permissions on every request, so holders get the change immediately.
         audit(conn, "update", "custom_role", role_id, {"name": payload.name, "permissions": permissions})
-        return custom_role_out(conn.execute("SELECT id,name,permissions_json,created_at FROM custom_roles WHERE id=?", (role_id,)).fetchone())
+        return custom_role_out(conn.execute("SELECT id,name,permissions_json,created_at,preset FROM custom_roles WHERE id=?", (role_id,)).fetchone())
 
 
 @router.delete("/api/custom-roles/{role_id}", status_code=204)
@@ -234,8 +266,11 @@ def delete_custom_role(role_id: str):
     require_role_owner()
     with connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        if not conn.execute("SELECT 1 FROM custom_roles WHERE id=? AND business_id=?", (role_id, current_business_id())).fetchone():
+        role = conn.execute("SELECT preset FROM custom_roles WHERE id=? AND business_id=?", (role_id, current_business_id())).fetchone()
+        if not role:
             conn.rollback(); raise HTTPException(404, "Rol no encontrado.")
+        if role["preset"] == "waiter":
+            conn.rollback(); raise HTTPException(409, "El rol Mesero viene con el sistema; puedes cambiar sus permisos pero no borrarlo.")
         holders = conn.execute("SELECT count(*) FROM auth_users WHERE custom_role_id=?", (role_id,)).fetchone()[0]
         if holders:
             conn.rollback(); raise HTTPException(409, f"Reasigna primero {holders} usuario(s) que tienen este rol.")
@@ -276,15 +311,19 @@ def create_business_user(payload: CreateStaffPayload):
             conn.rollback()
             raise HTTPException(409, f"El plan {plan_limits['name']} permite hasta {plan_limits['maxUsers']} usuarios en total. Cambia de plan para añadir más.")
         try:
-            conn.execute("INSERT INTO auth_users (id,business_id,full_name,email,password_hash,role,custom_role_id) VALUES (?,?,?,?,?,?,?)", (user_id, business_id, payload.name.strip(), email, password_hash, payload.role, payload.customRoleId))
+            require_screen_allowed(conn, business_id, payload.screen)
+        except HTTPException:
+            conn.rollback()
+            raise
+        try:
+            conn.execute("INSERT INTO auth_users (id,business_id,full_name,email,password_hash,role,custom_role_id,app_screen) VALUES (?,?,?,?,?,?,?,?)", (user_id, business_id, payload.name.strip(), email, password_hash, payload.role, payload.customRoleId, payload.screen or "full"))
         except sqlite3.IntegrityError as exc:
             conn.rollback()
             raise HTTPException(409, "Ya existe una cuenta con ese correo.") from exc
         audit(conn, "create", "user", user_id, {"role": payload.role, "email": email})
         conn.commit()
-        row = conn.execute("""SELECT u.id,u.business_id,u.full_name,u.email,u.role,u.custom_role_id,u.active,u.created_at,cr.name custom_role_name
-            FROM auth_users u LEFT JOIN custom_roles cr ON cr.id=u.custom_role_id WHERE u.id=?""", (user_id,)).fetchone()
-        return {"id": row["id"], "businessId": row["business_id"], "name": row["full_name"], "email": row["email"], "role": row["role"], "customRoleId": row["custom_role_id"], "customRoleName": row["custom_role_name"], "active": bool(row["active"]), "createdAt": row["created_at"]}
+        row = conn.execute(STAFF_SELECT + " WHERE u.id=?", (user_id,)).fetchone()
+        return staff_out(row)
 
 
 class ResetStaffPasswordPayload(BaseModel):
@@ -332,18 +371,21 @@ def update_business_user(user_id: str, payload: UpdateStaffPayload):
             role_row = conn.execute("SELECT id FROM custom_roles WHERE id=? AND business_id=?", (payload.customRoleId, business_id)).fetchone()
             if not role_row:
                 raise HTTPException(422, "El rol personalizado no existe en este negocio.")
+        require_screen_allowed(conn, business_id, payload.screen)
+        if payload.screen is not None:
+            conn.execute("UPDATE auth_users SET app_screen=? WHERE id=?", (payload.screen, user_id))
         role_changed = (payload.role is not None and payload.role != target["role"]) or (payload.customRoleId is not None and payload.customRoleId != target["custom_role_id"])
         if payload.customRoleId is not None:
             conn.execute("UPDATE auth_users SET custom_role_id=?,role='cashier' WHERE id=?", (payload.customRoleId, user_id))
         elif payload.role is not None:
             conn.execute("UPDATE auth_users SET role=?,custom_role_id=NULL WHERE id=?", (payload.role, user_id))
-        if role_changed or payload.active is False:
+        # Cambiar la pantalla cierra sus sesiones para que el celular entre ya con la nueva.
+        if role_changed or payload.active is False or (payload.screen is not None and payload.screen != target["app_screen"]):
             conn.execute("DELETE FROM auth_sessions WHERE user_id=?", (user_id,))
         if payload.active is not None:
             conn.execute("UPDATE auth_users SET active=? WHERE id=?", (1 if payload.active else 0, user_id))
             if not payload.active:
                 conn.execute("DELETE FROM auth_sessions WHERE user_id=?", (user_id,))
         audit(conn, "update", "user", user_id, payload.model_dump(exclude_none=True))
-        row = conn.execute("""SELECT u.id,u.business_id,u.full_name,u.email,u.role,u.custom_role_id,u.active,u.created_at,cr.name custom_role_name
-            FROM auth_users u LEFT JOIN custom_roles cr ON cr.id=u.custom_role_id WHERE u.id=?""", (user_id,)).fetchone()
-        return {"id": row["id"], "businessId": row["business_id"], "name": row["full_name"], "email": row["email"], "role": row["role"], "customRoleId": row["custom_role_id"], "customRoleName": row["custom_role_name"], "active": bool(row["active"]), "createdAt": row["created_at"]}
+        row = conn.execute(STAFF_SELECT + " WHERE u.id=?", (user_id,)).fetchone()
+        return staff_out(row)
