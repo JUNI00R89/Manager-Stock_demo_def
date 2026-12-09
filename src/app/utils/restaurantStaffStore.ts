@@ -1,13 +1,23 @@
-import { useEffect } from 'react';
+import {
+  createRestaurantStaff,
+  deleteRestaurantStaff,
+  getRestaurantStaff,
+  updateRestaurantStaff,
+  verifyRestaurantStaffPin,
+  type AuthUser,
+  type RestaurantStaffRecord,
+} from '../services/dataService';
 import type { EmpleadoRef, EmpleadoRol } from './restaurantTypes';
-import { createScopedLocalStore, uniqueRestaurantId, useScopedLocalStore } from './restaurantStorage';
+import { createScopedLocalStore, useScopedLocalStore } from './restaurantStorage';
+import { runOnce, usePeriodicSync } from './restaurantServerSync';
 
 export interface RestaurantStaff {
   id: string;
   name: string;
   role: EmpleadoRol;
   active: boolean;
-  pin?: string;
+  /** El PIN vive cifrado en el servidor; aquí solo se sabe si la persona tiene uno. */
+  hasPin?: boolean;
 }
 
 export interface RestaurantStaffState {
@@ -40,7 +50,7 @@ function normalizeStaff(value: unknown): RestaurantStaffState {
         name: String(item.name).trim(),
         role: item.role,
         active: item.active !== false,
-        pin: typeof item.pin === 'string' && item.pin.trim() ? item.pin.trim().slice(0, 8) : undefined,
+        hasPin: item.hasPin === true,
       });
     });
   }
@@ -65,31 +75,34 @@ const staffStore = createScopedLocalStore<RestaurantStaffState>(
   normalizeStaff,
 );
 
-export function seedRestaurantStaff(scope: string, currentUserName: string): RestaurantStaffState {
-  const current = staffStore.get(scope);
-  if (current.staff.length > 0) return current;
-  const name = currentUserName.trim() || 'Administración';
-  const staff: RestaurantStaff[] = [
-    { id: uniqueRestaurantId('staff-admin'), name, role: 'admin', active: true },
-    { id: uniqueRestaurantId('staff-mesero'), name, role: 'mesero', active: true },
-    { id: uniqueRestaurantId('staff-cocina'), name, role: 'cocina', active: true },
-  ];
-  return staffStore.set(scope, {
-    staff,
-    activeByRole: {
-      admin: staff[0].id,
-      mesero: staff[1].id,
-      cocina: staff[2].id,
-    },
+/** Quien puede crear, editar y borrar el equipo del restaurante (igual que en el servidor). */
+export function canManageRestaurantTeam(user: Pick<AuthUser, 'role' | 'customRoleId'> | null | undefined): boolean {
+  return !!user && (user.role === 'owner' || user.role === 'business_admin') && !user.customRoleId;
+}
+
+function fromServer(record: RestaurantStaffRecord): RestaurantStaff {
+  return { id: record.id, name: record.name, role: record.role, active: record.active, hasPin: record.hasPin };
+}
+
+/** Trae el equipo del servidor; si está vacío y quien entra lo administra, crea el personal inicial con su nombre. */
+export function syncRestaurantStaff(scope: string, currentUserName: string, canSeed: boolean): Promise<void> {
+  return runOnce(`staff:${scope}`, async () => {
+    let records = await getRestaurantStaff();
+    if (records.length === 0 && canSeed) {
+      const name = currentUserName.trim() || 'Administración';
+      records = [];
+      for (const role of ['admin', 'mesero', 'cocina'] as const) {
+        records.push(await createRestaurantStaff({ name, role }));
+      }
+    }
+    staffStore.update(scope, current => normalizeStaff({ ...current, staff: records.map(fromServer) }));
   });
 }
 
-export function useRestaurantStaff(scope: string, currentUserName: string) {
+export function useRestaurantStaff(scope: string, currentUserName: string, canSeed = false) {
   const state = useScopedLocalStore(staffStore, scope);
-
-  useEffect(() => {
-    seedRestaurantStaff(scope, currentUserName);
-  }, [scope, currentUserName]);
+  const sync = () => syncRestaurantStaff(scope, currentUserName, canSeed);
+  usePeriodicSync(`staff:${scope}:${canSeed}`, sync);
 
   const getActive = (role: EmpleadoRol): RestaurantStaff | null => {
     const selected = state.staff.find(
@@ -106,47 +119,48 @@ export function useRestaurantStaff(scope: string, currentUserName: string) {
     }));
   };
 
-  const addStaff = (input: { name: string; role: EmpleadoRol; pin?: string }) => {
-    const item: RestaurantStaff = {
-      id: uniqueRestaurantId('staff'),
+  const replaceOne = (record: RestaurantStaffRecord) =>
+    staffStore.update(scope, current => {
+      const exists = current.staff.some(item => item.id === record.id);
+      const staff = exists
+        ? current.staff.map(item => (item.id === record.id ? fromServer(record) : item))
+        : [...current.staff, fromServer(record)];
+      return normalizeStaff({ ...current, staff });
+    });
+
+  const addStaff = async (input: { name: string; role: EmpleadoRol; pin?: string }) => {
+    const record = await createRestaurantStaff({
       name: input.name.trim(),
       role: input.role,
-      active: true,
       pin: input.pin?.trim() || undefined,
-    };
-    staffStore.update(scope, current => ({
-      staff: [...current.staff, item],
-      activeByRole: {
-        ...current.activeByRole,
-        [item.role]: current.activeByRole[item.role] ?? item.id,
-      },
-    }));
-    return item;
-  };
-
-  const updateStaff = (staffId: string, patch: Partial<Pick<RestaurantStaff, 'name' | 'role' | 'active' | 'pin'>>) => {
-    staffStore.update(scope, current => {
-      const nextStaff = current.staff.map(item => {
-        if (item.id !== staffId) return item;
-        return {
-          ...item,
-          ...patch,
-          name: patch.name !== undefined ? patch.name.trim() : item.name,
-          pin: patch.pin !== undefined ? patch.pin.trim() || undefined : item.pin,
-        };
-      });
-      return normalizeStaff({ ...current, staff: nextStaff });
     });
+    replaceOne(record);
+    return fromServer(record);
   };
 
-  const removeStaff = (staffId: string) => {
+  /** `pin: ''` quita el PIN; sin `pin` se conserva el que tenga. */
+  const updateStaff = async (
+    staffId: string,
+    patch: Partial<Pick<RestaurantStaff, 'name' | 'role' | 'active'>> & { pin?: string },
+  ) => {
+    const record = await updateRestaurantStaff(staffId, {
+      ...patch,
+      name: patch.name !== undefined ? patch.name.trim() : undefined,
+      pin: patch.pin !== undefined ? patch.pin.trim() : undefined,
+    });
+    replaceOne(record);
+  };
+
+  const removeStaff = async (staffId: string) => {
+    await deleteRestaurantStaff(staffId);
     staffStore.update(scope, current =>
-      normalizeStaff({
-        ...current,
-        staff: current.staff.filter(item => item.id !== staffId),
-      }),
+      normalizeStaff({ ...current, staff: current.staff.filter(item => item.id !== staffId) }),
     );
   };
+
+  const requiresPin = (person: RestaurantStaff) => person.hasPin === true;
+  const checkPin = (person: RestaurantStaff, pin: string) =>
+    person.hasPin ? verifyRestaurantStaffPin(person.id, pin) : Promise.resolve(true);
 
   const toEmployee = (staff: RestaurantStaff): EmpleadoRef => ({
     id: staff.id,
@@ -162,6 +176,9 @@ export function useRestaurantStaff(scope: string, currentUserName: string) {
     addStaff,
     updateStaff,
     removeStaff,
+    requiresPin,
+    checkPin,
+    refresh: sync,
     toEmployee,
   };
 }

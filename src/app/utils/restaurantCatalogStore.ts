@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Product } from '../utils/types';
 import { dataService } from '../services/dataService';
 import { createScopedLocalStore, useScopedLocalStore } from './restaurantStorage';
+import {
+  pushRestaurantPrefs,
+  registerPrefsApplier,
+  syncRestaurantPrefs,
+  usePeriodicSync,
+} from './restaurantServerSync';
 
 export interface CatalogOverride {
   active?: boolean;
@@ -16,23 +22,31 @@ export interface RestaurantCatalogProduct extends Product {
   isSaleItem: boolean;
 }
 
+function normalizeOverrides(value: unknown): CatalogOverrides {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const result: CatalogOverrides = {};
+  Object.entries(value as Record<string, unknown>).forEach(([productId, entry]) => {
+    if (!entry || typeof entry !== 'object') return;
+    const input = entry as CatalogOverride;
+    result[productId] = {
+      ...(typeof input.active === 'boolean' ? { active: input.active } : {}),
+      ...(typeof input.directSale === 'boolean' ? { directSale: input.directSale } : {}),
+    };
+  });
+  return result;
+}
+
 const catalogStore = createScopedLocalStore<CatalogOverrides>(
   'manager_stock_restaurant_catalog_v1_',
   () => ({}),
-  value => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-    const result: CatalogOverrides = {};
-    Object.entries(value as Record<string, unknown>).forEach(([productId, entry]) => {
-      if (!entry || typeof entry !== 'object') return;
-      const input = entry as CatalogOverride;
-      result[productId] = {
-        ...(typeof input.active === 'boolean' ? { active: input.active } : {}),
-        ...(typeof input.directSale === 'boolean' ? { directSale: input.directSale } : {}),
-      };
-    });
-    return result;
-  },
+  normalizeOverrides,
 );
+
+registerPrefsApplier('catalog', (scope, value) => catalogStore.set(scope, normalizeOverrides(value)));
+
+function changeOverrides(scope: string, updater: (current: CatalogOverrides) => CatalogOverrides) {
+  pushRestaurantPrefs('catalog', catalogStore.update(scope, updater));
+}
 
 const DIRECT_SALE_PATTERN =
   /\b(bebida|bebidas|gaseosa|agua|jugo|jugos|caf[eé]|cerveza|cervezas|vino|vinos|licor|licores|c[oó]ctel|coctel|refresco|refrescos|soda|malteada|limonada|t[eé]|drink|beverage)\b/i;
@@ -47,14 +61,15 @@ export function isMenuProduct(product: Product): boolean {
 
 export function useCatalogOverrides(scope: string) {
   const overrides = useScopedLocalStore(catalogStore, scope);
+  usePeriodicSync(`prefs:${scope}`, () => syncRestaurantPrefs(scope));
   const setActive = (productId: string, active: boolean) => {
-    catalogStore.update(scope, current => ({
+    changeOverrides(scope, current => ({
       ...current,
       [productId]: { ...current[productId], active },
     }));
   };
   const setDirectSale = (productId: string, directSale: boolean) => {
-    catalogStore.update(scope, current => ({
+    changeOverrides(scope, current => ({
       ...current,
       [productId]: { ...current[productId], directSale },
     }));
