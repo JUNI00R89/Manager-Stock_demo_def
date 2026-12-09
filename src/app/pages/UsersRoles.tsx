@@ -501,7 +501,7 @@ export function UsersRoles() {
                                       'sales.create': ['sales.view', 'catalog.view', 'cash.view', 'cash.manage'],
                                       'sales.cancel': ['sales.view'],
                                       'sales.offline': ['sales.create'],
-                                      'orders.manage': ['orders.view'],
+                                      'orders.manage': ['orders.view', 'catalog.view'],
                                       'reports.view': ['sales.view', 'catalog.view'],
                                     };
                                     const addDependencies = (key: string) =>
@@ -529,7 +529,7 @@ export function UsersRoles() {
                                       'sales.create': ['sales.view', 'catalog.view', 'cash.view', 'cash.manage'],
                                       'sales.cancel': ['sales.view'],
                                       'sales.offline': ['sales.create'],
-                                      'orders.manage': ['orders.view'],
+                                      'orders.manage': ['orders.view', 'catalog.view'],
                                       'reports.view': ['sales.view', 'catalog.view'],
                                     };
                                     let changed = true;
