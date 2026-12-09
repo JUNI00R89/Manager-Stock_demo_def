@@ -49,7 +49,8 @@ export class SharedPedidosRepository implements PedidosRepository {
         canal: 'local',
         mesaId: table?.id || meta.mesaId || '',
         mesaNumero: row.tableNumber || 0,
-        mesaNombre: row.tableNumber ? `Mesa ${row.tableNumber}` : row.customer,
+        // `customer` guarda el nombre de la mesa al tomar el pedido (p. ej. «Terraza 1»).
+        mesaNombre: row.customer || (row.tableNumber ? `Mesa ${row.tableNumber}` : 'Mesa'),
         meseroId: meta.meseroId || '',
         meseroNombre: row.waiter || '',
         items,
