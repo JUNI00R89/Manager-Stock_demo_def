@@ -86,6 +86,7 @@ const SuspendedBusiness = lazy(() =>
 );
 const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
 const Downloads = lazy(() => import('./pages/Downloads').then(module => ({ default: module.Downloads })));
+const QrRedirect = lazy(() => import('./pages/QrRedirect').then(module => ({ default: module.QrRedirect })));
 const Terms = lazy(() => import('./pages/Legal').then(module => ({ default: module.Terms })));
 const Privacy = lazy(() => import('./pages/Legal').then(module => ({ default: module.Privacy })));
 const DesignPreview = lazy(() => import('./pages/DesignPreview').then(module => ({ default: module.DesignPreview })));
@@ -241,6 +242,7 @@ export const router = createBrowserRouter([
     <PublicRoute>{opensAsApp() ? <Navigate to="/login" replace /> : <LandingPage />}</PublicRoute>,
   ),
   appRoute('/descargas', <Downloads />),
+  appRoute('/qr/:code', <QrRedirect />),
   appRoute('/terminos', <Terms />),
   appRoute('/privacidad', <Privacy />),
   appRoute(

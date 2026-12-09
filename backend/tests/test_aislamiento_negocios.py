@@ -55,6 +55,8 @@ ID_TABLES = {
     "purchaseorder": "purchase_orders", "transition": "business_type_transitions", "case": "support_cases",
     "business": "businesses", "idempotencykey": "sales", "return": "sale_returns", "movement": "inventory_movements",
 }
+# Parámetros que no pertenecen a un negocio (el QR del afiche es de toda la plataforma).
+GLOBAL_PARAMS = {"code"}
 COLUMN_FOR = {"barcode": "barcode", "idempotencykey": "idempotency_key", "business": "id"}
 
 
@@ -271,6 +273,9 @@ def run() -> None:
                 url = path
                 missing = False
                 for param in params:
+                    if param in GLOBAL_PARAMS:
+                        url = url.replace("{" + param + "}", "afiche")
+                        continue
                     key = id_key(param, path)
                     if key is None:
                         problems.append(f"{path}: agrega '{param}' a ID_TABLES para que la prueba cubra esta ruta")
