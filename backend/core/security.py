@@ -50,6 +50,13 @@ def hash_password(password: str, salt: str | None = None) -> str:
     return f"pbkdf2_sha256$310000${salt}${digest}"
 
 
+def hash_pin(pin: str) -> str:
+    """PIN del personal del restaurante (4 a 8 números): mismo cifrado que las contraseñas, sin su largo mínimo."""
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), bytes.fromhex(salt), 310_000).hex()
+    return f"pbkdf2_sha256$310000${salt}${digest}"
+
+
 def hash_new_password(password: str) -> str:
     """Para contraseñas que se crean o cambian: aplica password_problem y luego cifra."""
     problem = password_problem(password)
@@ -84,6 +91,7 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
         result["hiddenNav"] = []
     result["termsAcceptedAt"] = row["terms_accepted_at"] if "terms_accepted_at" in keys else None
     result["termsVersion"] = row["terms_version"] if "terms_version" in keys else None
+    result["screen"] = row["app_screen"] if "app_screen" in keys else "full"
     result["customRoleName"] = None
     result["permissions"] = []
     result["businessActive"] = True

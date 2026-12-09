@@ -4,10 +4,16 @@ import { ChevronDown, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { RESTAURANT_ROLE_LABELS, useRestaurantStaff, type RestaurantStaff } from '../../utils/restaurantStaffStore';
+import {
+  RESTAURANT_ROLE_LABELS,
+  canManageRestaurantTeam,
+  useRestaurantStaff,
+  type RestaurantStaff,
+} from '../../utils/restaurantStaffStore';
 import type { EmpleadoRol } from '../../utils/restaurantTypes';
 import { getInitials } from '../../utils/restaurantFormat';
 import { primeRestaurantAudio } from '../../utils/restaurantAudio';
+import { useAuth } from '../../context/AuthContext';
 
 interface StaffSwitcherProps {
   scope: string;
@@ -17,7 +23,13 @@ interface StaffSwitcherProps {
 }
 
 export function StaffSwitcher({ scope, role, currentUserName, className = '' }: StaffSwitcherProps) {
-  const { staff, activeStaff, setActive } = useRestaurantStaff(scope, currentUserName);
+  const { user } = useAuth();
+  const { staff, activeStaff, setActive, requiresPin, checkPin } = useRestaurantStaff(
+    scope,
+    currentUserName,
+    canManageRestaurantTeam(user),
+  );
+  const [checking, setChecking] = useState(false);
   const active = activeStaff(role);
   const [open, setOpen] = useState(false);
   const [pinTarget, setPinTarget] = useState<RestaurantStaff | null>(null);
@@ -35,7 +47,7 @@ export function StaffSwitcher({ scope, role, currentUserName, className = '' }: 
 
   const choose = (person: RestaurantStaff) => {
     primeRestaurantAudio();
-    if (person.pin) {
+    if (requiresPin(person)) {
       setPinTarget(person);
       setPin('');
       setError('');
@@ -45,14 +57,21 @@ export function StaffSwitcher({ scope, role, currentUserName, className = '' }: 
     close();
   };
 
-  const confirmPin = () => {
-    if (!pinTarget) return;
-    if (pin.trim() !== pinTarget.pin) {
-      setError('PIN incorrecto. Inténtalo de nuevo.');
-      return;
+  const confirmPin = async () => {
+    if (!pinTarget || checking) return;
+    setChecking(true);
+    try {
+      if (!(await checkPin(pinTarget, pin.trim()))) {
+        setError('PIN incorrecto. Inténtalo de nuevo.');
+        return;
+      }
+      setActive(role, pinTarget.id);
+      close();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'No se pudo comprobar el PIN.');
+    } finally {
+      setChecking(false);
     }
-    setActive(role, pinTarget.id);
-    close();
   };
 
   return (
@@ -113,7 +132,7 @@ export function StaffSwitcher({ scope, role, currentUserName, className = '' }: 
                     setError('');
                   }}
                   onKeyDown={event => {
-                    if (event.key === 'Enter') confirmPin();
+                    if (event.key === 'Enter') void confirmPin();
                   }}
                   className="mt-3 h-12 text-center text-xl tracking-[0.4em]"
                   aria-label={`PIN de ${pinTarget.name}`}
@@ -133,7 +152,12 @@ export function StaffSwitcher({ scope, role, currentUserName, className = '' }: 
                 >
                   Volver
                 </Button>
-                <Button type="button" className="h-11 flex-1" onClick={confirmPin} disabled={!pin.trim()}>
+                <Button
+                  type="button"
+                  className="h-11 flex-1"
+                  onClick={() => void confirmPin()}
+                  disabled={!pin.trim() || checking}
+                >
                   <ShieldCheck size={17} /> Entrar
                 </Button>
               </div>
@@ -161,7 +185,7 @@ export function StaffSwitcher({ scope, role, currentUserName, className = '' }: 
                       <span className="block truncate text-sm font-semibold">{person.name}</span>
                       <span className="block text-xs text-muted-foreground">{RESTAURANT_ROLE_LABELS[person.role]}</span>
                     </span>
-                    {person.pin && (
+                    {requiresPin(person) && (
                       <KeyRound size={16} className="text-muted-foreground" aria-label="Protegido con PIN" />
                     )}
                     {selected && <span className="text-xs font-semibold text-primary">Activo</span>}

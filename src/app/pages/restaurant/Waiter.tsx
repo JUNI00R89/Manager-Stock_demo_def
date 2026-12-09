@@ -33,6 +33,8 @@ import { uniqueRestaurantId } from '../../utils/restaurantStorage';
 import { toastError } from '../../utils/notifications';
 import { Layout } from '../../components/Layout';
 import { StaffSwitcher } from '../../components/restaurant/StaffSwitcher';
+import { WaiterMobileShell, type WaiterMobileTab } from '../../components/restaurant/WaiterMobileShell';
+import type { EmpleadoRef } from '../../utils/restaurantTypes';
 import { PedidoStatusBadge } from '../../components/restaurant/PedidoStatusBadge';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -42,7 +44,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from '../../context/AuthContext';
 import { useBusiness } from '../../context/BusinessContext';
 import { useRestaurantScope, useRestaurantBusinessId } from '../../utils/restaurantScope';
-import { useRestaurantStaff } from '../../utils/restaurantStaffStore';
+import { canManageRestaurantTeam, useRestaurantStaff } from '../../utils/restaurantStaffStore';
 import { useRestaurantSettings } from '../../utils/restaurantSettingsStore';
 import { useRestaurantCatalog, type RestaurantCatalogProduct } from '../../utils/restaurantCatalogStore';
 import { useNow, useRestaurantOrders, useRestaurantTables } from '../../utils/restaurantOrdersHook';
@@ -86,7 +88,17 @@ function tableDisplayName(table: { id: string; number: number }, names: Record<s
   return names[table.id] || `Mesa ${table.number}`;
 }
 
-export function Waiter() {
+interface WaiterProps {
+  /** 'mobile': pantalla de mesero para celular, sin menú lateral. */
+  shell?: 'full' | 'mobile';
+  /** Mesero fijo (usuario con pantalla de mesero o desbloqueado con PIN); reemplaza al mesero activo. */
+  waiter?: EmpleadoRef;
+  /** Celular compartido: vuelve a preguntar quién atiende. */
+  onSwitchWaiter?: () => void;
+}
+
+export function Waiter({ shell = 'full', waiter, onSwitchWaiter }: WaiterProps = {}) {
+  const mobile = shell === 'mobile';
   const { user } = useAuth();
   const canCollect = canPerformAction(user, 'sales.create');
   const { config } = useBusiness();
@@ -94,8 +106,10 @@ export function Waiter() {
   const businessId = useRestaurantBusinessId();
   const ordersScope = import.meta.env.VITE_RESTAURANT_BACKEND === 'firebase' ? businessId : scope;
   const { settings } = useRestaurantSettings(scope);
-  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '');
-  const active = activeStaff('mesero');
+  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '', canManageRestaurantTeam(user));
+  const active = waiter
+    ? { id: waiter.id, name: waiter.nombre, role: 'mesero' as const, active: true }
+    : activeStaff('mesero');
   const { orders, loading: ordersLoading, error: ordersError, repository } = useRestaurantOrders(ordersScope);
   const { tables, loading: tablesLoading } = useRestaurantTables();
   const { activeMenu, loading: menuLoading, error: menuError } = useRestaurantCatalog(scope);
@@ -121,7 +135,7 @@ export function Waiter() {
   const [sending, setSending] = useState(false);
   const [confirmation, setConfirmation] = useState<Pedido | null>(null);
   const [filter, setFilter] = useState<OrderFilter>('todos');
-  const [onlyMine, setOnlyMine] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(mobile);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   // Delivering charges the order: ask how the customer paid unless it was already charged at the table.
   const [deliverTarget, setDeliverTarget] = useState<Pedido | null>(null);
@@ -369,14 +383,21 @@ export function Waiter() {
 
   const activeUserName = active?.name || user?.name || 'equipo';
 
-  return (
-    <Layout>
+  const content = (
+    <>
       {ordersError && (
         <p role="alert" className="mb-3 rounded border border-red-200 p-3 text-red-600">
           {ordersError}
         </p>
       )}
-      <div className="flex h-[calc(100dvh-6rem)] flex-col overflow-hidden lg:h-auto lg:min-h-0 lg:overflow-visible">
+      {/* overflow-clip y no hidden: con hidden, el scrollIntoView del carrito desplazaba 16 px a la izquierda a 375 px. */}
+      <div
+        className={
+          mobile
+            ? 'flex min-h-0 flex-1 flex-col overflow-clip'
+            : 'flex h-[calc(100dvh-6rem)] flex-col overflow-clip lg:h-auto lg:min-h-0 lg:overflow-visible'
+        }
+      >
         <div ref={contentRef} className="flex-1 overflow-y-auto pb-4 lg:overflow-visible lg:pb-0">
           <header
             className={`${selectedTable ? 'hidden lg:flex' : 'flex'} flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}
@@ -396,7 +417,7 @@ export function Waiter() {
                   : `${jornadaOrders.length} pedido${jornadaOrders.length === 1 ? '' : 's'} en la jornada.`}
               </p>
             </div>
-            <StaffSwitcher scope={scope} role="mesero" currentUserName={user?.name || ''} />
+            {!mobile && <StaffSwitcher scope={scope} role="mesero" currentUserName={user?.name || ''} />}
           </header>
 
           {!active && (
@@ -753,7 +774,13 @@ export function Waiter() {
           )}
         </div>
 
-        <div className="z-20 -mx-4 shrink-0 border-t border-border bg-background/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div
+          className={
+            mobile
+              ? 'shrink-0 pb-2 pt-1 empty:hidden'
+              : 'z-20 -mx-4 shrink-0 border-t border-border bg-background/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8'
+          }
+        >
           {view === 'nuevo' && selectedTable && !confirmation && cartCount > 0 && (
             <div className="mx-auto mb-2 max-w-md">
               <Button className="h-12 w-full justify-between rounded-2xl px-4" onClick={() => setCartOpen(true)}>
@@ -764,33 +791,35 @@ export function Waiter() {
               </Button>
             </div>
           )}
-          <nav
-            aria-label="Navegación de pedidos"
-            className="mx-auto grid max-w-md grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1 shadow-sm"
-          >
-            <button
-              type="button"
-              onClick={openNewTab}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === 'nuevo' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}`}
+          {!mobile && (
+            <nav
+              aria-label="Navegación de pedidos"
+              className="mx-auto grid max-w-md grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1 shadow-sm"
             >
-              <UtensilsCrossed size={18} /> Nuevo pedido
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setView('pedidos');
-                scrollToTop();
-              }}
-              className={`relative flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === 'pedidos' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}`}
-            >
-              <ClipboardList size={18} /> Pedidos
-              {readyOrders.length > 0 && (
-                <span className="absolute right-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-                  {readyOrders.length}
-                </span>
-              )}
-            </button>
-          </nav>
+              <button
+                type="button"
+                onClick={openNewTab}
+                className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === 'nuevo' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}`}
+              >
+                <UtensilsCrossed size={18} /> Nuevo pedido
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('pedidos');
+                  scrollToTop();
+                }}
+                className={`relative flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === 'pedidos' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}`}
+              >
+                <ClipboardList size={18} /> Pedidos
+                {readyOrders.length > 0 && (
+                  <span className="absolute right-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                    {readyOrders.length}
+                  </span>
+                )}
+              </button>
+            </nav>
+          )}
         </div>
       </div>
 
@@ -899,7 +928,29 @@ export function Waiter() {
         onClose={() => setDeliverTarget(null)}
         onConfirm={deliverOrder}
       />
-    </Layout>
+    </>
+  );
+
+  if (!mobile) return <Layout>{content}</Layout>;
+
+  const mobileTab: WaiterMobileTab = view === 'nuevo' ? 'mesas' : filter === 'listos' ? 'listos' : 'mios';
+  const changeMobileTab = (next: WaiterMobileTab) => {
+    if (next === 'mesas') return openNewTab();
+    setView('pedidos');
+    setFilter(next === 'listos' ? 'listos' : 'todos');
+    scrollToTop();
+  };
+  return (
+    <WaiterMobileShell
+      name={activeUserName}
+      shared={!!onSwitchWaiter}
+      onSwitch={onSwitchWaiter}
+      tab={mobileTab}
+      onTab={changeMobileTab}
+      readyCount={readyOrders.length}
+    >
+      {content}
+    </WaiterMobileShell>
   );
 }
 

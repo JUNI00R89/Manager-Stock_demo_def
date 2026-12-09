@@ -54,9 +54,11 @@ ID_TABLES = {
     "user": "auth_users", "sale": "sales", "count": "physical_counts", "transfer": "inventory_transfers",
     "purchaseorder": "purchase_orders", "transition": "business_type_transitions", "case": "support_cases",
     "business": "businesses", "idempotencykey": "sales", "return": "sale_returns", "movement": "inventory_movements",
+    "staff": "restaurant_staff",
 }
-# Parámetros que no pertenecen a un negocio (el QR del afiche es de toda la plataforma).
-GLOBAL_PARAMS = {"code"}
+# Parámetros de la URL que no son ids de un negocio: se prueban con un valor fijo
+# (el QR del afiche es de toda la plataforma).
+FIXED_PARAMS = {"key": "settings", "code": "afiche"}
 COLUMN_FOR = {"barcode": "barcode", "idempotencykey": "idempotency_key", "business": "id"}
 
 
@@ -273,8 +275,8 @@ def run() -> None:
                 url = path
                 missing = False
                 for param in params:
-                    if param in GLOBAL_PARAMS:
-                        url = url.replace("{" + param + "}", "afiche")
+                    if param in FIXED_PARAMS:
+                        url = url.replace("{" + param + "}", FIXED_PARAMS[param])
                         continue
                     key = id_key(param, path)
                     if key is None:
@@ -309,7 +311,7 @@ def run() -> None:
                         if leaked or response.status_code >= 500:
                             problems.append(f"GET {url} {query} con datos de {victim} -> {response.status_code}, muestra {leaked[:3]}")
                         continue
-                    if not params and not builder.used_ids:
+                    if not [p for p in params if p not in FIXED_PARAMS] and not builder.used_ids:
                         continue  # crear algo propio sin ids ajenos no prueba nada aquí
                     if "multipart/form-data" in content:
                         response = client.request(method.upper(), url, headers=attacker, params=query, files={"file": ("x.png", b"\x89PNG\r\n", "image/png")})

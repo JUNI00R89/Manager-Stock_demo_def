@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
+import { homePathFor } from '../security/permissions';
+import type { AuthUser } from '../services/dataService';
 
 export function Login() {
   const [email, setEmail] = useState('');
@@ -27,16 +29,9 @@ export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const goToApp = (loggedUser: { name?: string; role: string; businessActive?: boolean }) => {
+  const goToApp = (loggedUser: AuthUser) => {
     toast.success(`Bienvenido${loggedUser.name ? `, ${loggedUser.name}` : ''}`);
-    navigate(
-      loggedUser.role === 'superadmin'
-        ? '/platform'
-        : loggedUser.businessActive === false
-          ? '/suspended'
-          : '/dashboard',
-      { replace: true },
-    );
+    navigate(homePathFor(loggedUser), { replace: true });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

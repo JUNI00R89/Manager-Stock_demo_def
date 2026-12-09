@@ -12,7 +12,7 @@ import { Switch } from '../../components/ui/switch';
 import { useAuth } from '../../context/AuthContext';
 import { useBusiness } from '../../context/BusinessContext';
 import { useRestaurantScope, useRestaurantBusinessId } from '../../utils/restaurantScope';
-import { useRestaurantStaff } from '../../utils/restaurantStaffStore';
+import { canManageRestaurantTeam, useRestaurantStaff } from '../../utils/restaurantStaffStore';
 import { useRestaurantSettings } from '../../utils/restaurantSettingsStore';
 import { useNow, useRestaurantOrders } from '../../utils/restaurantOrdersHook';
 import { formatDayMonth, formatMoney, formatTime, minutesSince } from '../../utils/restaurantFormat';
@@ -31,7 +31,7 @@ export function Kitchen() {
   const businessId = useRestaurantBusinessId();
   const ordersScope = import.meta.env.VITE_RESTAURANT_BACKEND === 'firebase' ? businessId : scope;
   const { settings } = useRestaurantSettings(scope);
-  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '');
+  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '', canManageRestaurantTeam(user));
   const active = activeStaff('cocina');
   const { orders, loading, error: ordersError, repository } = useRestaurantOrders(ordersScope);
   const now = useNow(15_000);
