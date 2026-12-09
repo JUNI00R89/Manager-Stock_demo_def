@@ -169,7 +169,7 @@ export function CountReviews() {
             {error}
           </p>
         )}
-        <div className="grid lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <section className="rounded-xl border p-4 space-y-4">
             <h2 className="font-semibold">Nuevo conteo</h2>
             <p className="text-sm text-muted-foreground">

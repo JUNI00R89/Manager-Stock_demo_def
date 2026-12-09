@@ -123,7 +123,7 @@ export function NewSupplier() {
                 <p className="text-sm text-muted-foreground">Solo el nombre y la empresa son obligatorios.</p>
               </div>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="name">Nombre del contacto *</Label>
                 <Input
@@ -193,7 +193,7 @@ export function NewSupplier() {
               </p>
             </div>
             {products.length ? (
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {products.map(product => (
                   <label
                     key={product.id}

@@ -498,7 +498,7 @@ export function Waiter() {
                   )}
 
                   {menuLoading ? (
-                    <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {[1, 2, 3, 4].map(item => (
                         <div key={item} className="h-36 animate-pulse rounded-2xl border border-border bg-muted/50" />
                       ))}
@@ -512,7 +512,7 @@ export function Waiter() {
                       </p>
                     </div>
                   ) : (
-                    <div className="mt-4 grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-4 grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {filteredMenu.map(product => {
                         const inCartQty = cart.reduce(
                           (sum, line) => sum + (line.productId === product.id ? line.cantidad : 0),
@@ -662,7 +662,7 @@ export function Waiter() {
                     </div>
                     <Badge className="ml-auto border-transparent bg-emerald-500 text-white">{readyOrders.length}</Badge>
                   </div>
-                  <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                  <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
                     {readyOrders.map(order => (
                       <ReadyOrderCard
                         key={order.id}
@@ -722,7 +722,7 @@ export function Waiter() {
                 readyOrders.length === 0 ? (
                   <EmptyOrders title="No hay pedidos listos" text="Cuando cocina termine un pedido aparecerá aquí." />
                 ) : (
-                  <div className="grid gap-3 lg:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     {readyOrders.map(order => (
                       <ReadyOrderCard
                         key={order.id}

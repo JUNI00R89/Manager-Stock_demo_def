@@ -163,7 +163,7 @@ export function Movements() {
           }
         />
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Movimientos"
             value={rows.length}
@@ -195,7 +195,7 @@ export function Movements() {
         </div>
 
         <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
-          <div className="grid gap-3 lg:grid-cols-[1fr_190px_190px_170px_auto]">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_190px_190px_170px_auto]">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -246,12 +246,12 @@ export function Movements() {
             </Button>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div className="flex min-w-[240px] items-center gap-2">
+            <div className="flex w-full items-center gap-2 sm:w-auto sm:min-w-[240px] sm:max-w-md">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Producto</span>
               <select
                 value={productId}
                 onChange={event => changeProduct(event.target.value)}
-                className="h-10 flex-1 rounded-xl border border-input bg-background px-3 text-sm"
+                className="h-10 min-w-0 flex-1 rounded-xl border border-input bg-background px-3 text-sm"
               >
                 <option value="">Todos los productos</option>
                 {products.map(product => (

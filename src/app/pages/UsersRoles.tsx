@@ -363,7 +363,7 @@ export function UsersRoles() {
           </div>
         </Card>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card className="rounded-2xl p-5">
             <div className="flex items-center gap-3">
               <div className="rounded-xl bg-[var(--brand-soft)] p-3 text-[var(--brand-primary)]">
@@ -433,7 +433,7 @@ export function UsersRoles() {
                   Algunas acciones agregan automáticamente sus permisos previos necesarios; por ejemplo, registrar
                   ventas requiere leer el catálogo y operar el turno de caja.
                 </p>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {groups.map(group => (
                     <div key={group} className="rounded-xl border border-border p-4">
                       <h4 className="mb-3 text-sm font-semibold">{group}</h4>
@@ -563,7 +563,7 @@ export function UsersRoles() {
               <Shield size={18} className="text-[var(--brand-primary)]" />
               <h2 className="font-semibold">Roles disponibles</h2>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {customRoles.map(role => (
                 <div key={role.id} className="rounded-xl border border-border p-4">
                   <div className="flex items-center justify-between gap-2">
@@ -612,7 +612,7 @@ export function UsersRoles() {
                 </p>
               </div>
             </div>
-            <form onSubmit={submitUser} className="grid gap-4 md:grid-cols-2">
+            <form onSubmit={submitUser} className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="staff-name">Nombre completo</Label>
                 <Input

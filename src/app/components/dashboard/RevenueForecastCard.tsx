@@ -90,7 +90,7 @@ export function RevenueForecastCard({ sales, rooms, isHotel, loading }: RevenueF
         </div>
       </div>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[1.7fr_1fr]">
         <div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -161,7 +161,7 @@ export function RevenueForecastCard({ sales, rooms, isHotel, loading }: RevenueF
           </div>
         </div>
 
-        <div className="grid content-start gap-3 sm:grid-cols-3 lg:grid-cols-1">
+        <div className="grid grid-cols-1 content-start gap-3 sm:grid-cols-3 lg:grid-cols-1">
           <div className="rounded-xl border border-border/60 p-3">
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Próxima semana</p>
             <p className="mt-1 text-lg font-semibold tracking-tight">{money(projection.weekTotal)}</p>

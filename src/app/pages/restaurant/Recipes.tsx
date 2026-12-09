@@ -151,7 +151,7 @@ export function Recipes() {
             “Ingrediente / materia prima”. Después podrás usar esos registros en las recetas.
           </div>
         )}
-        <div className="grid gap-5 xl:grid-cols-[1.05fr_.95fr]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.05fr_.95fr]">
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/40">
@@ -224,7 +224,7 @@ export function Recipes() {
                     return (
                       <div
                         key={index}
-                        className="grid gap-2 rounded-xl border border-border/70 p-3 sm:grid-cols-[1fr_110px_90px_36px]"
+                        className="grid grid-cols-1 gap-2 rounded-xl border border-border/70 p-3 sm:grid-cols-[1fr_110px_90px_36px]"
                       >
                         <div className="space-y-1">
                           <select
