@@ -36,7 +36,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useAuth } from '../../context/AuthContext';
 import { useBusiness } from '../../context/BusinessContext';
 import { useRestaurantScope, useRestaurantBusinessId } from '../../utils/restaurantScope';
-import { useRestaurantStaff } from '../../utils/restaurantStaffStore';
+import { canManageRestaurantTeam, useRestaurantStaff } from '../../utils/restaurantStaffStore';
 import { useRestaurantSettings } from '../../utils/restaurantSettingsStore';
 import { useRestaurantCatalog } from '../../utils/restaurantCatalogStore';
 import { useNow, useRestaurantOrders, useRestaurantTables } from '../../utils/restaurantOrdersHook';
@@ -73,7 +73,7 @@ export function Orders() {
   const businessId = useRestaurantBusinessId();
   const ordersScope = import.meta.env.VITE_RESTAURANT_BACKEND === 'firebase' ? businessId : scope;
   const { settings } = useRestaurantSettings(scope);
-  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '');
+  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '', canManageRestaurantTeam(user));
   const active = activeStaff('admin');
   const { orders, loading, error: ordersError, repository } = useRestaurantOrders(ordersScope);
   const { tables } = useRestaurantTables();
@@ -375,13 +375,13 @@ export function Orders() {
       </div>
 
       {loading ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {[1, 2, 3].map(item => (
             <div key={item} className="h-72 animate-pulse rounded-3xl border border-border bg-muted/50" />
           ))}
         </div>
       ) : tab === 'activos' ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <BoardColumn title="Entrantes" count={pending.length} tone="amber" subtitle="Esperando toma">
             {pending.length === 0 ? (
               <BoardEmpty text="Sin pedidos pendientes." />
@@ -457,7 +457,7 @@ export function Orders() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-3 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
               {visibleHistory.map(order => (
                 <HistoryCard key={order.id} order={order} currency={config?.currency} />
               ))}
@@ -540,7 +540,7 @@ export function Orders() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0">
               <Label htmlFor="new-order-table">Mesa</Label>
               <Select value={newTableId} onValueChange={setNewTableId}>

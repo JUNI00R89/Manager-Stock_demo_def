@@ -50,6 +50,13 @@ def hash_password(password: str, salt: str | None = None) -> str:
     return f"pbkdf2_sha256$310000${salt}${digest}"
 
 
+def hash_pin(pin: str) -> str:
+    """PIN del personal del restaurante (4 a 8 números): mismo cifrado que las contraseñas, sin su largo mínimo."""
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), bytes.fromhex(salt), 310_000).hex()
+    return f"pbkdf2_sha256$310000${salt}${digest}"
+
+
 def hash_new_password(password: str) -> str:
     """Para contraseñas que se crean o cambian: aplica password_problem y luego cifra."""
     problem = password_problem(password)
@@ -84,12 +91,16 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
         result["hiddenNav"] = []
     result["termsAcceptedAt"] = row["terms_accepted_at"] if "terms_accepted_at" in keys else None
     result["termsVersion"] = row["terms_version"] if "terms_version" in keys else None
+    result["screen"] = row["app_screen"] if "app_screen" in keys else "full"
     result["customRoleName"] = None
     result["permissions"] = []
     result["businessActive"] = True
     result["suspensionReason"] = ""
     result["suspensionDescription"] = ""
     result["suspendedAt"] = None
+    # Prueba gratis o plan vencido: el negocio solo puede consultar hasta que se pague un plan.
+    result["readOnly"] = False
+    result["trialEndsAt"] = None
     if conn is not None and custom_role_id:
         custom_role = conn.execute(
             "SELECT name,permissions_json FROM custom_roles WHERE id=? AND business_id=?",
@@ -113,6 +124,13 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
             result["suspensionReason"] = business["suspension_reason"] or ""
             result["suspensionDescription"] = business["suspension_description"] or ""
             result["suspendedAt"] = timestamp_iso(business["suspended_at"])
+        from backend.services.subscriptions import plan_in_force
+
+        subscription = conn.execute("SELECT plan_id,status,expires_at FROM business_subscriptions WHERE business_id=?", (row["business_id"],)).fetchone()
+        if subscription:
+            result["readOnly"] = not plan_in_force(subscription["plan_id"], subscription["status"], subscription["expires_at"])
+            if subscription["plan_id"] == "trial" and subscription["expires_at"]:
+                result["trialEndsAt"] = timestamp_iso(subscription["expires_at"])
     return result
 
 

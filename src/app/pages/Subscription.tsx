@@ -53,10 +53,10 @@ function PendingPayment({
   return (
     <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       <p>
-        Solicitud pendiente: <strong>{pending.name}</strong> · {money(pending.priceCOP)} / mes. Conservas el plan{' '}
-        {subscription.plan.name}
-        {subscription.expiresAt ? ` hasta el ${formatDay(subscription.expiresAt)}` : ''} mientras se verifica el pago;
-        al confirmarse, los 30 días se suman a tu vigencia actual si es el mismo plan.
+        Solicitud pendiente: <strong>{pending.name}</strong> · {money(pending.priceCOP)} / mes.{' '}
+        {subscription.readOnly
+          ? 'Mientras se verifica el pago puedes consultar tus datos; al confirmarse vuelves a vender con todo como estaba.'
+          : `Conservas ${subscription.plan.name}${subscription.expiresAt ? ` hasta el ${formatDay(subscription.expiresAt)}` : ''} mientras se verifica el pago; al confirmarse, los 30 días se suman a tu vigencia actual si es el mismo plan.`}
       </p>
       {paymentUrl ? (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -80,7 +80,6 @@ function PendingPayment({
 }
 
 const descriptions: Record<string, string[]> = {
-  free: ['Hasta 100 productos activos', '1 usuario en total', 'Módulos disponibles según el negocio'],
   entrepreneur: ['Hasta 1.000 productos activos', 'Hasta 3 usuarios en total', 'Módulos disponibles según el negocio'],
   business: ['Hasta 5.000 productos activos', 'Hasta 10 usuarios en total', 'Módulos disponibles según el negocio'],
   enterprise: ['Hasta 20.000 productos activos', 'Hasta 25 usuarios en total', 'Módulos disponibles según el negocio'],
@@ -125,13 +124,11 @@ export function Subscription() {
       const result = await selectSubscriptionPlan(plan.id);
       setSubscription(result);
       if (plan.id === chosenId) forgetChosen();
-      if (plan.id === 'free') toast.success('Se activó el plan Gratis.');
-      else
-        toast.info(
-          safePaymentUrl(plan.paymentUrl)
-            ? `Solicitud registrada para el plan ${plan.name}. Completa el pago con el botón «Pagar con Mercado Pago»; el plan se activa cuando se verifique.`
-            : `Solicitud registrada para el plan ${plan.name}. Se activará cuando se verifique el pago; mientras tanto conservas tu plan actual.`,
-        );
+      toast.info(
+        safePaymentUrl(plan.paymentUrl)
+          ? `Solicitud registrada para el plan ${plan.name}. Completa el pago con el botón «Pagar con Mercado Pago»; el plan se activa cuando se verifique.`
+          : `Solicitud registrada para el plan ${plan.name}. Se activará cuando se verifique el pago; mientras tanto conservas tu plan actual.`,
+      );
     } catch (error) {
       toastError(error, 'No se pudo solicitar el cambio de plan.');
     } finally {
@@ -161,7 +158,7 @@ export function Subscription() {
                   {chosen.name} · {money(chosen.priceCOP)} / mes
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Solicítalo para ver cómo pagarlo. Mientras se verifica el pago sigues con el plan Gratis.
+                  Solicítalo para ver cómo pagarlo. Mientras se verifica el pago conservas lo que tienes hoy.
                 </p>
               </div>
               <div className="flex shrink-0 flex-col gap-2 sm:items-end">
@@ -174,7 +171,7 @@ export function Subscription() {
                   Solicitar {chosen.name}
                 </Button>
                 <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={forgetChosen}>
-                  Seguir con el plan Gratis por ahora
+                  Decidir más tarde
                 </Button>
               </div>
             </div>
@@ -190,23 +187,29 @@ export function Subscription() {
                 <div>
                   <p className="text-sm text-muted-foreground">Plan aplicado</p>
                   <h2 className="text-2xl font-bold text-foreground">{subscription.plan.name}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {money(subscription.plan.priceCOP)} / mes · {subscription.plan.maxUsers} usuarios ·{' '}
-                    {subscription.plan.maxProducts.toLocaleString('es-CO')} productos
-                  </p>
-                  {subscription.expiresAt && (
+                  {subscription.readOnly ? (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Puedes consultar todos tus datos. Para vender y hacer cambios, elige un plan; nada se borra.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {money(subscription.plan.priceCOP)} / mes · {subscription.plan.maxUsers} usuarios ·{' '}
+                      {subscription.plan.maxProducts.toLocaleString('es-CO')} productos
+                    </p>
+                  )}
+                  {subscription.expiresAt && !subscription.readOnly && (
                     <p className="mt-1 text-sm font-medium text-foreground">
                       Vigente hasta el {formatDay(subscription.expiresAt)}
                     </p>
                   )}
                 </div>
               </div>
-              <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'}>
-                {subscription.status === 'active'
-                  ? 'Activo'
-                  : subscription.status === 'pending_payment'
-                    ? 'Pago pendiente'
-                    : 'Estado: ' + subscription.status}
+              <Badge variant={subscription.status === 'active' && !subscription.readOnly ? 'default' : 'secondary'}>
+                {subscription.status === 'pending_payment'
+                  ? 'Pago pendiente'
+                  : subscription.readOnly
+                    ? 'Solo consulta'
+                    : 'Activo'}
               </Badge>
             </div>
             {subscription.status === 'pending_payment' && subscription.pendingPlan && (
@@ -217,24 +220,24 @@ export function Subscription() {
             )}
           </Card>
         )}
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {loading && !plans.length ? (
             <Card className="col-span-full flex items-center justify-center gap-3 p-10 text-muted-foreground">
               <LoaderCircle className="animate-spin" />
               Cargando planes…
             </Card>
           ) : (
-            plans.map((plan, index) => (
+            plans.map(plan => (
               <Card
                 key={plan.id}
-                className={`relative flex flex-col rounded-2xl p-5 sm:p-6 ${index === 2 ? 'border-[var(--brand-primary)] shadow-lg' : ''}`}
+                className={`relative flex flex-col rounded-2xl p-5 sm:p-6 ${plan.id === 'business' ? 'border-[var(--brand-primary)] shadow-lg' : ''}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-bold text-foreground">{plan.name}</h2>
                     <p className="mt-1 text-xs text-muted-foreground">Para distintos tamaños de operación</p>
                   </div>
-                  {index === 2 && <Badge>Recomendado</Badge>}
+                  {plan.id === 'business' && <Badge>Recomendado</Badge>}
                 </div>
                 <p className="mt-6 text-3xl font-bold text-foreground">
                   {money(plan.priceCOP)}
@@ -274,9 +277,7 @@ export function Subscription() {
                     )}
                     {subscription?.plan.id === plan.id && subscription.status === 'active'
                       ? 'Plan actual'
-                      : plan.priceCOP === 0
-                        ? 'Cambiar al plan Gratis'
-                        : `Solicitar ${plan.name}`}
+                      : `Solicitar ${plan.name}`}
                   </Button>
                 </div>
               </Card>
@@ -290,8 +291,8 @@ export function Subscription() {
               <h3 className="font-semibold text-foreground">Estado de los pagos</h3>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
                 Cada pago verificado suma 30 días de vigencia; si renuevas antes de que venza, no pierdes los días que
-                te quedan. Si el plan vence sin un pago registrado, el negocio pasa al plan Gratis hasta que se registre
-                el siguiente pago.
+                te quedan. Si la prueba gratis o el plan vencen sin un pago registrado, el negocio queda en solo
+                consulta (no se borra nada) hasta que se registre el siguiente pago.
               </p>
             </div>
             <Button

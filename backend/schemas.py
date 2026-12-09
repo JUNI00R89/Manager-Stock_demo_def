@@ -11,6 +11,23 @@ from backend.core.config import DEFAULT_TAX_RATE, DISCRETE_UNITS
 from backend.core.security import DELEGABLE_PERMISSIONS
 
 
+class QrLinkPayload(BaseModel):
+    destination: str = Field(max_length=600)
+
+    @field_validator("destination")
+    @classmethod
+    def safe_destination(cls, value: str):
+        value = value.strip()
+        # Un camino de la propia web (/descargas) o un link https completo; nada que pueda ejecutar código.
+        if value.startswith("/") and not value.startswith("//"):
+            if value == "/qr" or value.startswith("/qr/"):
+                raise ValueError("El QR no puede mandar a otro QR: se quedaría dando vueltas.")
+            return value
+        if re.fullmatch(r"https://[^\s/]+\.[^\s]+", value) and len(value) <= 500:
+            return value
+        raise ValueError("Escribe un camino de la web que empiece por / (por ejemplo /descargas) o un link que empiece por https://.")
+
+
 class PlatformCreateUserPayload(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=5, max_length=160)
@@ -341,12 +358,14 @@ class CreateStaffPayload(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: Literal["business_admin", "cashier"] = "cashier"
     customRoleId: str | None = Field(default=None, max_length=80)
+    screen: Literal["full", "waiter", "waiter_shared"] | None = None
 
 
 class UpdateStaffPayload(BaseModel):
     role: Literal["business_admin", "cashier"] | None = None
     customRoleId: str | None = Field(default=None, max_length=80)
     active: bool | None = None
+    screen: Literal["full", "waiter", "waiter_shared"] | None = None
 
 
 class CustomRolePayload(BaseModel):

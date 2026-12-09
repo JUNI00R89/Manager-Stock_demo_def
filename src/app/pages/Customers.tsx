@@ -114,7 +114,7 @@ export function Customers() {
             {error}
           </p>
         )}
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {customers.map(c => (
             <article key={c.id} className="border rounded-xl p-4 min-w-0 space-y-2">
               <h2 className="font-semibold break-words">

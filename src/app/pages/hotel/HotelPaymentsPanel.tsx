@@ -44,6 +44,9 @@ export function HotelPaymentsPanel({
   const [pending, setPending] = useState<HotelPaymentInput | null>(null);
   const [pendingRefund, setPendingRefund] = useState(false);
   const [confirm, setConfirm] = useState<'account' | 'shift' | null>(null);
+  // Mantiene el texto del último aviso mientras se cierra, para que no cambie a «Cerrar turno» al desaparecer.
+  const lastConfirm = useRef<'account' | 'shift'>('account');
+  if (confirm) lastConfirm.current = confirm;
   const id = account.reservation.id;
   const key = `hotel-pending-payment:${user?.businessId}:${id}`;
   const refresh = async () => {
@@ -280,13 +283,13 @@ export function HotelPaymentsPanel({
         onOpenChange={open => {
           if (!open) setConfirm(null);
         }}
-        title={confirm === 'account' ? 'Cerrar cuenta del huésped' : 'Cerrar turno de caja'}
+        title={lastConfirm.current === 'account' ? 'Cerrar cuenta del huésped' : 'Cerrar turno de caja'}
         description={
-          confirm === 'account'
+          lastConfirm.current === 'account'
             ? 'Se generará el comprobante y se registrará la salida. La cuenta quedará cerrada para nuevos cargos y pagos.'
             : `Se comparará el efectivo contado (${money(Number(cashAmount) || 0)}) con el esperado (${money(session?.expectedAmount || 0)}).`
         }
-        confirmLabel={confirm === 'account' ? 'Cerrar cuenta' : 'Cerrar turno'}
+        confirmLabel={lastConfirm.current === 'account' ? 'Cerrar cuenta' : 'Cerrar turno'}
         onConfirm={finish}
       />
     </section>

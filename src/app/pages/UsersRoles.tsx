@@ -25,6 +25,7 @@ import { toastError } from '../utils/notifications';
 import { ConfirmActionDialog } from '../components/ConfirmActionDialog';
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
 import { useAuth } from '../context/AuthContext';
+import { useBusiness } from '../context/BusinessContext';
 import {
   createBusinessUser,
   createCustomRole,
@@ -36,7 +37,14 @@ import {
   updateCustomRole,
   type BusinessUserRecord,
   type CustomRoleRecord,
+  type UserScreen,
 } from '../services/dataService';
+
+const SCREEN_LABELS: Record<UserScreen, string> = {
+  full: 'Completa',
+  waiter: 'Mesero',
+  waiter_shared: 'Mesero · celular compartido',
+};
 
 const PERMISSIONS = [
   { key: 'customers.view', label: 'Consultar clientes', group: 'Clientes y facturación' },
@@ -88,6 +96,10 @@ const roleStyle = (role: BusinessUserRecord['role'], isCustom?: boolean) =>
 
 export function UsersRoles() {
   const { user } = useAuth();
+  const { config } = useBusiness();
+  // La pantalla de mesero solo existe en negocios de comidas.
+  const isFood = config?.type === 'restaurant';
+  const [screenSelection, setScreenSelection] = useState<UserScreen>('full');
   const [ownerPhoto, setOwnerPhoto] = useState<string | null>(() => {
     try {
       return localStorage.getItem('manager_stock_owner_photo');
@@ -145,12 +157,14 @@ export function UsersRoles() {
         password,
         role: baseRole,
         customRoleId: selectedCustom,
+        ...(isFood ? { screen: screenSelection } : {}),
       });
       toast.success('Usuario creado correctamente.');
       setName('');
       setEmail('');
       setPassword('');
       setRoleSelection('cashier');
+      setScreenSelection('full');
       setShowForm(false);
       await refresh();
     } catch (error) {
@@ -248,6 +262,27 @@ export function UsersRoles() {
     }
   };
 
+  const chooseFormRole = (selection: string) => {
+    setRoleSelection(selection);
+    const role = customRoles.find(item => `custom:${item.id}` === selection);
+    if (role?.preset === 'waiter') setScreenSelection('waiter');
+  };
+
+  const changeScreen = async (target: BusinessUserRecord, screen: UserScreen) => {
+    setUpdatingUserId(target.id);
+    try {
+      await updateBusinessUser(target.id, { screen });
+      toast.success(`Pantalla de ${target.name}: ${SCREEN_LABELS[screen]}.`, {
+        description: 'Sus sesiones abiertas se cerraron para aplicar el cambio.',
+      });
+      await refresh();
+    } catch (error) {
+      toastError(error, 'No se pudo cambiar la pantalla.');
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
   const changeRole = async (target: BusinessUserRecord, selection: string) => {
     setUpdatingUserId(target.id);
     try {
@@ -269,6 +304,7 @@ export function UsersRoles() {
       .includes(search.toLowerCase()),
   );
   const canCreateAdmin = user?.role === 'owner';
+  const canManageUsersHere = user?.role === 'owner' || user?.role === 'business_admin';
   const selectedRole = customRoles.find(item => `custom:${item.id}` === roleSelection);
   const groups = [...new Set(PERMISSIONS.map(item => item.group))];
 
@@ -363,7 +399,7 @@ export function UsersRoles() {
           </div>
         </Card>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card className="rounded-2xl p-5">
             <div className="flex items-center gap-3">
               <div className="rounded-xl bg-[var(--brand-soft)] p-3 text-[var(--brand-primary)]">
@@ -433,7 +469,7 @@ export function UsersRoles() {
                   Algunas acciones agregan automáticamente sus permisos previos necesarios; por ejemplo, registrar
                   ventas requiere leer el catálogo y operar el turno de caja.
                 </p>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {groups.map(group => (
                     <div key={group} className="rounded-xl border border-border p-4">
                       <h4 className="mb-3 text-sm font-semibold">{group}</h4>
@@ -465,7 +501,7 @@ export function UsersRoles() {
                                       'sales.create': ['sales.view', 'catalog.view', 'cash.view', 'cash.manage'],
                                       'sales.cancel': ['sales.view'],
                                       'sales.offline': ['sales.create'],
-                                      'orders.manage': ['orders.view'],
+                                      'orders.manage': ['orders.view', 'catalog.view'],
                                       'reports.view': ['sales.view', 'catalog.view'],
                                     };
                                     const addDependencies = (key: string) =>
@@ -493,7 +529,7 @@ export function UsersRoles() {
                                       'sales.create': ['sales.view', 'catalog.view', 'cash.view', 'cash.manage'],
                                       'sales.cancel': ['sales.view'],
                                       'sales.offline': ['sales.create'],
-                                      'orders.manage': ['orders.view'],
+                                      'orders.manage': ['orders.view', 'catalog.view'],
                                       'reports.view': ['sales.view', 'catalog.view'],
                                     };
                                     let changed = true;
@@ -563,7 +599,7 @@ export function UsersRoles() {
               <Shield size={18} className="text-[var(--brand-primary)]" />
               <h2 className="font-semibold">Roles disponibles</h2>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {customRoles.map(role => (
                 <div key={role.id} className="rounded-xl border border-border p-4">
                   <div className="flex items-center justify-between gap-2">
@@ -583,14 +619,16 @@ export function UsersRoles() {
                       <Button size="sm" variant="outline" className="flex-1" onClick={() => beginEditRole(role)}>
                         Editar
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-red-200 text-red-600"
-                        onClick={() => setRoleToDelete(role)}
-                      >
-                        Eliminar
-                      </Button>
+                      {role.preset !== 'waiter' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-red-200 text-red-600"
+                          onClick={() => setRoleToDelete(role)}
+                        >
+                          Eliminar
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -612,7 +650,7 @@ export function UsersRoles() {
                 </p>
               </div>
             </div>
-            <form onSubmit={submitUser} className="grid gap-4 md:grid-cols-2">
+            <form onSubmit={submitUser} className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="staff-name">Nombre completo</Label>
                 <Input
@@ -654,8 +692,8 @@ export function UsersRoles() {
               </div>
               <div className="space-y-2">
                 <Label>Rol</Label>
-                <Select value={roleSelection} onValueChange={setRoleSelection}>
-                  <SelectTrigger>
+                <Select value={roleSelection} onValueChange={chooseFormRole}>
+                  <SelectTrigger aria-label="Rol">
                     <SelectValue placeholder="Selecciona el rol" />
                   </SelectTrigger>
                   <SelectContent>
@@ -675,6 +713,30 @@ export function UsersRoles() {
                     : 'SUPERADMIN y propietario no se pueden asignar desde aquí.'}
                 </p>
               </div>
+              {isFood && (
+                <div className="space-y-2">
+                  <Label>Pantalla</Label>
+                  <Select value={screenSelection} onValueChange={value => setScreenSelection(value as UserScreen)}>
+                    <SelectTrigger aria-label="Pantalla">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(SCREEN_LABELS) as UserScreen[]).map(key => (
+                        <SelectItem key={key} value={key}>
+                          {SCREEN_LABELS[key]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {screenSelection === 'full'
+                      ? 'Ve la aplicación completa según su rol.'
+                      : screenSelection === 'waiter'
+                        ? 'Solo ve la pantalla de mesero en su celular.'
+                        : 'Un celular para varios meseros: cada uno entra con su PIN de Ajustes del restaurante.'}
+                  </p>
+                </div>
+              )}
               <div className="flex justify-end gap-2 md:col-span-2">
                 <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
                   Cancelar
@@ -755,7 +817,11 @@ export function UsersRoles() {
                               value={target.customRoleId ? `custom:${target.customRoleId}` : target.role}
                               onValueChange={value => void changeRole(target, value)}
                             >
-                              <SelectTrigger className="h-8 min-w-48" disabled={updatingUserId === target.id}>
+                              <SelectTrigger
+                                aria-label={`Rol de ${target.name}`}
+                                className="h-8 min-w-48"
+                                disabled={updatingUserId === target.id}
+                              >
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -764,6 +830,27 @@ export function UsersRoles() {
                                 {customRoles.map(role => (
                                   <SelectItem key={role.id} value={`custom:${role.id}`}>
                                     {role.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          {isFood && canManageUsersHere && target.role !== 'owner' && (
+                            <Select
+                              value={target.screen ?? 'full'}
+                              onValueChange={value => void changeScreen(target, value as UserScreen)}
+                            >
+                              <SelectTrigger
+                                className="h-8 min-w-48"
+                                aria-label={`Pantalla de ${target.name}`}
+                                disabled={updatingUserId === target.id}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(Object.keys(SCREEN_LABELS) as UserScreen[]).map(key => (
+                                  <SelectItem key={key} value={key}>
+                                    Pantalla: {SCREEN_LABELS[key]}
                                   </SelectItem>
                                 ))}
                               </SelectContent>

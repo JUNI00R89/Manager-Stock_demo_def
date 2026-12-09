@@ -726,12 +726,18 @@ export interface AuthUser {
   suspensionReason?: string;
   suspensionDescription?: string;
   suspendedAt?: string | null;
+  /** Sin prueba ni plan vigente: el negocio solo puede consultar. */
+  readOnly?: boolean;
+  /** Fin de la prueba gratis de 30 días; null si el negocio ya tiene un plan pagado. */
+  trialEndsAt?: string | null;
   customRoleId?: string | null;
   customRoleName?: string | null;
   permissions?: string[];
   subscription: 'basic' | 'premium';
   /** Sidebar paths this user chose to hide (visual only). */
   hiddenNav?: string[];
+  /** Qué ve: la app completa o solo la pantalla de mesero (celular propio o compartido). */
+  screen?: UserScreen;
 }
 
 export interface AuthResponse {
@@ -1203,7 +1209,8 @@ export async function updateServiceAppointmentStatus(id: string, status: Service
 
 /** paymentUrl: link de suscripción del proveedor (Mercado Pago); null mientras no esté configurado. */
 export interface SubscriptionPlanRecord {
-  id: 'free' | 'entrepreneur' | 'business' | 'enterprise';
+  /** free = sin plan vigente (solo consulta); trial = prueba gratis de 30 días. */
+  id: 'free' | 'trial' | 'entrepreneur' | 'business' | 'enterprise';
   name: string;
   priceCOP: number;
   maxUsers: number;
@@ -1215,6 +1222,7 @@ export interface BusinessSubscriptionRecord {
   plan: SubscriptionPlanRecord;
   status: 'active' | 'pending_payment' | 'expired' | 'cancelled';
   pendingPlan: SubscriptionPlanRecord | null;
+  readOnly?: boolean;
   startedAt: string | null;
   expiresAt: string | null;
   updatedAt: string | null;
@@ -1243,7 +1251,7 @@ export interface PlatformSubscriptionRecord extends BusinessSubscriptionRecord {
 }
 /** confirm_payment: activa la solicitud pendiente. renew: registra el cobro de un periodo sin solicitud. */
 export type PlatformSubscriptionAction = 'confirm_payment' | 'renew' | 'cancel_request';
-export type PaidPlanId = Exclude<SubscriptionPlanRecord['id'], 'free'>;
+export type PaidPlanId = Exclude<SubscriptionPlanRecord['id'], 'free' | 'trial'>;
 export async function getPlatformSubscriptions() {
   return api<PlatformSubscriptionRecord[]>('/platform/subscriptions');
 }
@@ -1349,12 +1357,17 @@ export interface BusinessUserRecord {
   customRoleName?: string | null;
   active: boolean;
   createdAt: string;
+  screen?: UserScreen;
 }
+/** Qué ve el usuario: la app completa o solo la pantalla de mesero (celular propio o compartido). */
+export type UserScreen = 'full' | 'waiter' | 'waiter_shared';
 export interface CustomRoleRecord {
   id: string;
   name: string;
   permissions: string[];
   createdAt: string;
+  /** 'waiter': el rol Mesero que crea el sistema; no se puede borrar. */
+  preset?: 'waiter' | null;
 }
 export async function getBusinessUsers() {
   return api<BusinessUserRecord[]>('/users');
@@ -1380,12 +1393,13 @@ export async function createBusinessUser(payload: {
   password: string;
   role: 'business_admin' | 'cashier';
   customRoleId?: string | null;
+  screen?: UserScreen;
 }) {
   return api<BusinessUserRecord>('/users', { method: 'POST', body: JSON.stringify(payload) });
 }
 export async function updateBusinessUser(
   id: string,
-  patch: { role?: 'business_admin' | 'cashier'; customRoleId?: string | null; active?: boolean },
+  patch: { role?: 'business_admin' | 'cashier'; customRoleId?: string | null; active?: boolean; screen?: UserScreen },
 ) {
   return api<BusinessUserRecord>(`/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
@@ -1482,6 +1496,65 @@ async function withOfflineCopy<T>(key: string, load: () => Promise<T>): Promise<
 }
 function uniqueId(prefix: string) {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+}
+
+// --- Restaurante: personal con PIN y ajustes compartidos entre el PC y los celulares ---
+export interface RestaurantStaffRecord {
+  id: string;
+  name: string;
+  role: 'mesero' | 'cocina' | 'admin';
+  active: boolean;
+  hasPin: boolean;
+  createdAt: string;
+}
+
+export function getRestaurantStaff(): Promise<RestaurantStaffRecord[]> {
+  return api<RestaurantStaffRecord[]>('/restaurant/staff');
+}
+
+export function createRestaurantStaff(input: {
+  name: string;
+  role: RestaurantStaffRecord['role'];
+  active?: boolean;
+  pin?: string;
+}): Promise<RestaurantStaffRecord> {
+  return api<RestaurantStaffRecord>('/restaurant/staff', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateRestaurantStaff(
+  id: string,
+  input: { name?: string; role?: RestaurantStaffRecord['role']; active?: boolean; pin?: string },
+): Promise<RestaurantStaffRecord> {
+  return api<RestaurantStaffRecord>(`/restaurant/staff/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteRestaurantStaff(id: string): Promise<void> {
+  await api<null>(`/restaurant/staff/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** true si el PIN es correcto (o la persona no tiene PIN); false si es incorrecto. Un bloqueo (429) lanza el error. */
+export async function verifyRestaurantStaffPin(id: string, pin: string): Promise<boolean> {
+  try {
+    await api<null>(`/restaurant/staff/${encodeURIComponent(id)}/verify-pin`, {
+      method: 'POST',
+      body: JSON.stringify({ pin }),
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return false;
+    throw error;
+  }
+}
+
+export function getRestaurantPrefs(): Promise<{ settings: unknown | null; catalog: unknown | null }> {
+  return api<{ settings: unknown | null; catalog: unknown | null }>('/restaurant/prefs');
+}
+
+export async function saveRestaurantPrefs(key: 'settings' | 'catalog', value: unknown): Promise<void> {
+  await api<{ value: unknown }>(`/restaurant/prefs/${key}`, { method: 'PUT', body: JSON.stringify({ value }) });
 }
 
 export const dataService = {

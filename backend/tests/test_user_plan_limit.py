@@ -25,9 +25,6 @@ def run() -> None:
         business_id = client.get("/api/auth/me", headers=h).json()["businessId"]
         new_user = lambda email: client.post("/api/users", headers=h, json={"name": "Caja", "email": email, "password": "PruebaSegura123!", "role": "cashier"})  # noqa: E731
 
-        full = new_user("caja1@test.local")
-        assert full.status_code == 409 and "usuarios" in full.json()["detail"], "free plan: only the owner"
-
         with connection() as conn:
             conn.execute("INSERT INTO business_subscriptions (business_id,plan_id,status) VALUES (?,'entrepreneur','active') ON CONFLICT(business_id) DO UPDATE SET plan_id=excluded.plan_id, status=excluded.status", (business_id,))
         assert new_user("caja1@test.local").status_code == 201

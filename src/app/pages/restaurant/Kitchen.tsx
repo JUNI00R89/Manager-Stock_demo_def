@@ -12,7 +12,7 @@ import { Switch } from '../../components/ui/switch';
 import { useAuth } from '../../context/AuthContext';
 import { useBusiness } from '../../context/BusinessContext';
 import { useRestaurantScope, useRestaurantBusinessId } from '../../utils/restaurantScope';
-import { useRestaurantStaff } from '../../utils/restaurantStaffStore';
+import { canManageRestaurantTeam, useRestaurantStaff } from '../../utils/restaurantStaffStore';
 import { useRestaurantSettings } from '../../utils/restaurantSettingsStore';
 import { useNow, useRestaurantOrders } from '../../utils/restaurantOrdersHook';
 import { formatDayMonth, formatMoney, formatTime, minutesSince } from '../../utils/restaurantFormat';
@@ -31,7 +31,7 @@ export function Kitchen() {
   const businessId = useRestaurantBusinessId();
   const ordersScope = import.meta.env.VITE_RESTAURANT_BACKEND === 'firebase' ? businessId : scope;
   const { settings } = useRestaurantSettings(scope);
-  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '');
+  const { activeStaff, toEmployee } = useRestaurantStaff(scope, user?.name || '', canManageRestaurantTeam(user));
   const active = activeStaff('cocina');
   const { orders, loading, error: ordersError, repository } = useRestaurantOrders(ordersScope);
   const now = useNow(15_000);
@@ -215,13 +215,13 @@ export function Kitchen() {
       </div>
 
       {loading ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {[1, 2].map(item => (
             <div key={item} className="h-64 animate-pulse rounded-3xl border border-border bg-muted/50" />
           ))}
         </div>
       ) : tab === 'en_curso' ? (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <KitchenColumn
             title="Entrantes"
             subtitle="Pedidos esperando que alguien los tome"
@@ -288,7 +288,7 @@ export function Kitchen() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {finalized.map(order => (
                 <KitchenOrderCard
                   key={order.id}

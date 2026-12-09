@@ -4,6 +4,7 @@ Orden de las comprobaciones (cada una puede responder 401/403 y cortar):
   1. Rutas públicas y OPTIONS pasan sin sesión.
   2. Sesión Bearer válida, no vencida y de una cuenta activa.
   3. Negocio suspendido: solo el propietario y solo las rutas de soporte.
+     Sin prueba ni plan vigente: solo consultas (GET), además de la cuenta, el soporte y la suscripción.
   4. Rol personalizado: lista explícita de permisos (lo no mapeado se niega).
   5. Módulo del negocio habilitado (no basta con ocultar la ruta en React).
   6. Restricciones por rol base (superadmin, cajero, administrador).
@@ -23,10 +24,12 @@ from fastapi.responses import JSONResponse, Response
 from backend.core.context import _current_identity
 from backend.core.db import connection
 from backend.core.security import base_employee_permissions, renew_session_if_due
+from backend.services.subscriptions import plan_in_force
 
 PUBLIC_PATHS = {"/api/health", "/api/auth/login", "/api/auth/register", "/api/subscription/plans"}
 SESSION_PATHS = {"/api/auth/me", "/api/auth/logout", "/api/auth/logout-all", "/api/auth/me/preferences", "/api/auth/me/password", "/api/auth/me/accept-terms"}
 SUSPENSION_ALLOWED_PATHS = SESSION_PATHS | {"/api/suspension/status", "/api/support/messages", "/api/support/case"}
+READ_ONLY_ALLOWED_PATHS = SUSPENSION_ALLOWED_PATHS | {"/api/subscription"}
 
 # --- Permisos requeridos por ruta -------------------------------------------
 # (patrón, permiso para GET, permiso para el resto de métodos). Gana la primera
@@ -34,6 +37,10 @@ SUSPENSION_ALLOWED_PATHS = SESSION_PATHS | {"/api/suspension/status", "/api/supp
 # Una ruta /api que no aparezca aquí no la puede usar ningún rol personalizado.
 ROUTE_PERMISSIONS: tuple[tuple[str, str, str], ...] = (
     ("/api/tables*", "orders.view", "orders.manage"),
+    ("/api/restaurant/prefs/catalog", "orders.view", "catalog.edit"),
+    ("/api/restaurant/prefs/settings", "orders.view", "orders.manage"),
+    ("/api/restaurant/prefs", "orders.view", "orders.view"),
+    ("/api/restaurant/staff*", "orders.view", "orders.manage"),
     ("/api/dashboard", "dashboard.view", "dashboard.view"),
     ("/api/product-categories", "catalog.view", "catalog.create"),
     ("/api/hotel/reports/income", "reports.view", "reports.view"),
@@ -101,6 +108,9 @@ def required_permission_for_request(path: str, method: str) -> str | None:
         return _inventory_permission(path, method)
     if path.startswith("/api/sales/") and path.endswith("/cancel"):
         return "sales.cancel"
+    # Comprobar el PIN de un mesero no cambia nada: basta con poder ver los pedidos.
+    if path.startswith("/api/restaurant/staff/") and path.endswith("/verify-pin"):
+        return "orders.view"
     for pattern, read_permission, write_permission in ROUTE_PERMISSIONS:
         if _matches(pattern, path):
             return read_permission if method == "GET" else write_permission
@@ -119,7 +129,7 @@ def _module_for_request(path: str, method: str) -> str | None:
         return "inventory"
     if path.startswith("/api/sales") or path.startswith("/api/cash/"):
         return "pos"
-    if path.startswith("/api/orders") or path.startswith("/api/tables"):
+    if path.startswith(("/api/orders", "/api/tables", "/api/restaurant/")):
         return "orders"
     return None
 
@@ -174,6 +184,10 @@ def _cashier_allowed(path: str, method: str) -> bool:
         return method in {"GET", "POST"}
     if path.startswith("/api/orders/"):
         return method == "PATCH"
+    if path in {"/api/restaurant/staff", "/api/restaurant/prefs"}:
+        return method == "GET"
+    if path.startswith("/api/restaurant/staff/") and path.endswith("/verify-pin"):
+        return method == "POST"
     return False
 
 
@@ -217,9 +231,11 @@ SESSION_QUERY = """SELECT u.id,u.business_id,u.email,u.full_name,u.role,u.custom
     u.created_at,b.id AS business_row_id,b.active AS business_active,b.business_type,b.settings_json,
     b.suspension_reason,b.suspension_description,b.suspended_at,s.token_hash,
     s.expires_at AS session_expires_at,s.persistent AS session_persistent,
-    cr.id AS custom_role_row_id,cr.permissions_json AS custom_permissions_json
+    cr.id AS custom_role_row_id,cr.permissions_json AS custom_permissions_json,
+    bs.plan_id AS subscription_plan_id,bs.status AS subscription_status,bs.expires_at AS subscription_expires_at
     FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id
     LEFT JOIN businesses b ON b.id=u.business_id
+    LEFT JOIN business_subscriptions bs ON bs.business_id=u.business_id
     LEFT JOIN custom_roles cr ON cr.id=u.custom_role_id AND cr.business_id=u.business_id
     WHERE s.token_hash=? AND s.expires_at>?"""
 
@@ -272,7 +288,7 @@ async def _store_reply(response, identity: dict, key: str, method: str, path: st
 async def authenticate_and_authorize(request: Request, call_next):
     path = request.url.path
     method = request.method
-    if not path.startswith("/api/") or method == "OPTIONS" or path in PUBLIC_PATHS:
+    if not path.startswith("/api/") or method == "OPTIONS" or path in PUBLIC_PATHS or path.startswith("/api/public/"):
         return await call_next(request)
 
     auth_header = request.headers.get("authorization", "")
@@ -303,6 +319,16 @@ async def authenticate_and_authorize(request: Request, call_next):
             "El negocio está suspendido. Puedes consultar el motivo y comunicarte con soporte desde la pantalla de suspensión.",
             code="BUSINESS_SUSPENDED",
         )
+
+    # Sin prueba ni plan vigente se puede consultar todo, pero no vender ni modificar. Nada se borra:
+    # al confirmarse el pago todo sigue donde estaba. (Sin registro de suscripción aún: se deja pasar.)
+    if (row["business_id"] and method not in {"GET", "HEAD"} and path not in READ_ONLY_ALLOWED_PATHS
+            and row["subscription_plan_id"] is not None
+            and not plan_in_force(row["subscription_plan_id"], row["subscription_status"], row["subscription_expires_at"])):
+        detail = ("Tu periodo de prueba o tu plan terminó: puedes consultar tus datos, pero para vender o hacer cambios elige un plan en Suscripción."
+                  if role == "owner" else
+                  "La prueba o el plan del negocio terminó: puedes consultar, pero para vender o hacer cambios el propietario debe elegir un plan.")
+        return _forbidden(detail, code="SUBSCRIPTION_READ_ONLY")
 
     # Un rol personalizado solo puede usar lo que su lista de permisos autoriza explícitamente.
     custom_role_exempt = path in SESSION_PATHS or (path == "/api/business/config" and method == "GET")

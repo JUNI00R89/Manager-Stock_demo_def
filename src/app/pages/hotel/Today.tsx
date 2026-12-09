@@ -86,6 +86,11 @@ export function HotelToday() {
           <span className="block text-sm text-muted-foreground">
             {r.checkIn} → {r.checkOut}
           </span>
+          {r.status === 'checkin' && r.checkOut < today && (
+            <span className="block text-sm font-semibold text-rose-700 dark:text-rose-400">
+              Salida vencida: debía salir el {r.checkOut}
+            </span>
+          )}
           {balances[r.id] !== undefined && (
             <span className="block text-sm">Saldo: {balances[r.id].toLocaleString('es-CO')} COP</span>
           )}
@@ -124,7 +129,7 @@ export function HotelToday() {
             </div>
           ))}
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {section('Llegadas', arrivals)}
           {section('Salidas', departures)}
           {section(

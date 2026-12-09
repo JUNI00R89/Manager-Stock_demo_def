@@ -105,7 +105,7 @@ export function Suppliers() {
                 Nuevo proveedor
               </Button>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Card className="rounded-2xl border-border/70 p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Proveedores activos</span>
@@ -150,7 +150,7 @@ export function Suppliers() {
             </Button>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map(s => (
               <Card key={s.id} className="rounded-2xl border-border/70 p-5 shadow-sm transition hover:shadow-md">
                 <div className="flex items-start gap-3">

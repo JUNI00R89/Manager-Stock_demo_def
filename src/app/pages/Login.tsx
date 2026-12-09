@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '../utils/notifications';
+import { homePathFor } from '../security/permissions';
+import type { AuthUser } from '../services/dataService';
 
 export function Login() {
   const [email, setEmail] = useState('');
@@ -27,16 +29,9 @@ export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const goToApp = (loggedUser: { name?: string; role: string; businessActive?: boolean }) => {
+  const goToApp = (loggedUser: AuthUser) => {
     toast.success(`Bienvenido${loggedUser.name ? `, ${loggedUser.name}` : ''}`);
-    navigate(
-      loggedUser.role === 'superadmin'
-        ? '/platform'
-        : loggedUser.businessActive === false
-          ? '/suspended'
-          : '/dashboard',
-      { replace: true },
-    );
+    navigate(homePathFor(loggedUser), { replace: true });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,7 +53,7 @@ export function Login() {
       <div aria-hidden="true" className="login-orb login-orb-one" />
       <div aria-hidden="true" className="login-orb login-orb-two" />
       <div aria-hidden="true" className="login-grid" />
-      <div className="relative z-10 grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-white/15 bg-white/95 shadow-[0_36px_100px_rgba(8,15,31,.38)] backdrop-blur-xl lg:min-h-[650px] lg:grid-cols-[1.05fr_.95fr]">
+      <div className="relative z-10 grid grid-cols-1 w-full max-w-6xl overflow-hidden rounded-[2rem] border border-white/15 bg-white/95 shadow-[0_36px_100px_rgba(8,15,31,.38)] backdrop-blur-xl lg:min-h-[650px] lg:grid-cols-[1.05fr_.95fr]">
         <section className="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
           <div
             aria-hidden="true"

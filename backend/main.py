@@ -41,7 +41,9 @@ from backend.routers import (
     platform,
     product_options,
     purchase_orders,
+    qr_links,
     recipes,
+    restaurant_staff,
     returns,
     sales,
     scheduling,
@@ -85,6 +87,7 @@ def prepare_database() -> None:
             from backend.migrations import migrate
             migrate(conn)
         ensure_env_superadmin()
+        start_subscriptions()
         run_maintenance()
         return
     with connection() as conn:
@@ -97,7 +100,16 @@ def prepare_database() -> None:
     with connection() as conn:
         migrate(conn)
     ensure_env_superadmin()
+    start_subscriptions()
     run_maintenance()
+
+
+def start_subscriptions() -> None:
+    """Negocios sin suscripción o con el antiguo plan Gratis empiezan su prueba de 30 días (una sola vez)."""
+    from backend.services.subscriptions import normalize_all_subscriptions
+    with connection() as conn:
+        normalize_all_subscriptions(conn)
+        conn.commit()
 
 
 def ensure_env_superadmin() -> None:
@@ -169,8 +181,8 @@ app.add_middleware(
 for module in (
     auth, business, subscriptions, platform, support, system, catalog, sales, suppliers,
     inventory, purchase_orders, inventory_counts, inventory_transfers, inventory_reports,
-    cash, hotel, services, orders, tables, recipes, product_options,
-    commerce, customer_credit, returns, scheduling, service_checkout, count_reviews,
+    cash, hotel, services, orders, tables, recipes, product_options, restaurant_staff,
+    commerce, customer_credit, returns, scheduling, service_checkout, count_reviews, qr_links,
 ):
     app.include_router(module.router)
 app.include_router(scheduling.appointment_router)

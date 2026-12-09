@@ -356,6 +356,7 @@ export function POS() {
   const afterDiscount = subtotal - discountAmount;
   const tax = afterDiscount * TAX_RATE;
   const total = afterDiscount + tax;
+  const cartUnits = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   // Keyboard shortcuts for the cashier: F2 search, F4 charge (a disabled button ignores the click).
   useEffect(() => {
@@ -896,8 +897,24 @@ export function POS() {
           </div>
         </div>
 
+        {/* En el celular el carrito queda debajo de los productos: esta barra lleva hasta él. */}
+        {cart.length > 0 && (
+          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 lg:hidden">
+            <Button
+              type="button"
+              onClick={() =>
+                document.getElementById('pos-carrito')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="h-12 w-full rounded-xl bg-gray-900 text-white shadow-lg hover:bg-gray-800"
+            >
+              <ShoppingCart size={18} className="mr-2" aria-hidden="true" />
+              Ver carrito · {cartUnits} {cartUnits === 1 ? 'producto' : 'productos'} · {money(total)}
+            </Button>
+          </div>
+        )}
+
         {/* ── Cart panel ── */}
-        <div className="space-y-4">
+        <div id="pos-carrito" className="space-y-4 scroll-mt-4">
           <Card className="p-5 border border-border sticky top-4">
             <div className="flex items-center gap-2 mb-4">
               <ShoppingCart className="text-orange-600" size={20} />
@@ -1287,11 +1304,20 @@ export function POS() {
               id="pos-charge"
               onClick={handlePayment}
               disabled={cart.length === 0 || !paymentMethod || processingPayment}
+              aria-describedby={cart.length > 0 && !paymentMethod ? 'pos-charge-hint' : undefined}
               className="w-full h-12 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 disabled:opacity-40 text-white text-base font-semibold"
             >
               <Check size={20} className="mr-2" />
               {processingPayment ? 'Guardando venta…' : `Cobrar ${money(total)}`}
             </Button>
+            {cart.length > 0 && !paymentMethod && (
+              <p
+                id="pos-charge-hint"
+                className="mt-2 text-center text-xs font-medium text-amber-700 dark:text-amber-400"
+              >
+                Elige un método de pago para cobrar.
+              </p>
+            )}
             <p className="mt-2 hidden text-center text-[11px] text-muted-foreground sm:block">F2 buscar · F4 cobrar</p>
           </Card>
         </div>

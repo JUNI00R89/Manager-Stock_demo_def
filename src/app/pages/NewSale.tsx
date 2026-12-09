@@ -165,7 +165,7 @@ export function NewSale() {
             </p>
           </div>
         </div>
-        <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_350px]">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_350px]">
           <div className="space-y-5">
             <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
               <div className="mb-5 flex items-center gap-3">
@@ -180,7 +180,7 @@ export function NewSale() {
               <div className="mb-4">
                 <ScanField products={products} onScan={scanProduct} captureWhenIdle />
               </div>
-              <div className="grid gap-3 sm:grid-cols-[1fr_120px_auto]">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px_auto]">
                 <div className="space-y-2">
                   <Label htmlFor="product">Producto</Label>
                   <select

@@ -120,7 +120,7 @@ export function LandingPage() {
             </span>
             <span>
               <strong className="block text-sm font-bold tracking-wide">MANAGER STOCK</strong>
-              <small className="block text-xs text-slate-500">Gestión que acompaña tu negocio</small>
+              <small className="hidden text-xs text-slate-500 sm:block">Gestión que acompaña tu negocio</small>
             </span>
           </a>
           <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
@@ -140,15 +140,16 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <Link
               to="/login"
-              className="hidden rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:inline-flex"
+              className="inline-flex rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-4"
             >
               Iniciar sesión
             </Link>
             <Link
               to="/descargas"
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+              aria-label="Descargas"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 sm:px-4"
             >
-              Descargas <Download size={16} />
+              <span className="hidden sm:inline">Descargas</span> <Download size={16} />
             </Link>
           </div>
         </div>
@@ -159,7 +160,7 @@ export function LandingPage() {
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(120,152,137,.22),transparent_42%),linear-gradient(140deg,#f7fafb_0%,#eef4f4_48%,#f9fafb_100%)]"
         />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.08fr_.92fr] lg:py-28">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.08fr_.92fr] lg:py-28">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-[var(--brand-primary)]/20 bg-white/80 px-3 py-1.5 text-xs font-semibold text-[var(--brand-primary)]">
               <span className="h-2 w-2 rounded-full bg-[var(--brand-secondary)]" />
@@ -260,7 +261,7 @@ export function LandingPage() {
             className="absolute -right-12 -top-16 h-64 w-64 rounded-full bg-teal-400/10 blur-3xl"
             aria-hidden="true"
           />
-          <div className="relative grid items-center gap-8 md:grid-cols-[.9fr_1.1fr]">
+          <div className="relative grid grid-cols-1 items-center gap-8 md:grid-cols-[.9fr_1.1fr]">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.2em] text-teal-200">Explora la plataforma</p>
               <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">Herramientas para trabajar con más claridad.</h2>
@@ -335,7 +336,7 @@ export function LandingPage() {
             El alcance depende del tipo de negocio, de los módulos habilitados y de los permisos de cada usuario.
           </p>
         </div>
-        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
@@ -365,7 +366,7 @@ export function LandingPage() {
               separados.
             </p>
           </div>
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {businessTypes.map(({ icon: Icon, title, text }) => (
               <article key={title} className="flex gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--brand-primary)] shadow-sm">
@@ -388,16 +389,16 @@ export function LandingPage() {
             Un plan para cada etapa.
           </h2>
           <p className="mt-4 leading-7 text-slate-600">
-            Precios iniciales en COP. La selección de planes de pago requiere que se habilite y confirme un proveedor de
-            pagos; esta página no realiza cobros.
+            Todos los negocios empiezan con 30 días de prueba gratis, sin tarjeta. Al terminar eliges un plan y sigues
+            con tus mismos datos. Precios en COP; esta página no realiza cobros.
           </p>
         </div>
         {publicPlans.length ? (
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {publicPlans.map((plan, index) => (
+          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {publicPlans.map(plan => (
               <article
                 key={plan.id}
-                className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${index === 2 ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/20' : 'border-slate-200'}`}
+                className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${plan.id === 'business' ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/20' : 'border-slate-200'}`}
               >
                 <p className="text-sm font-semibold text-slate-600">{plan.name}</p>
                 <p className="mt-4 text-3xl font-bold text-slate-950">
@@ -426,7 +427,7 @@ export function LandingPage() {
                   to={`/register?plan=${plan.id}`}
                   className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:brightness-95"
                 >
-                  {plan.priceCOP === 0 ? 'Empezar gratis' : `Elegir ${plan.name}`} <ArrowRight size={16} />
+                  Empezar 30 días gratis <ArrowRight size={16} />
                 </Link>
               </article>
             ))}

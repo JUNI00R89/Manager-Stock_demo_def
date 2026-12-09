@@ -57,7 +57,12 @@ export function Register() {
       const success = await register(email.trim(), password, name.trim(), acceptTerms);
       if (success) {
         rememberChosenPlan(chosenPlan);
-        toast.success('¡Cuenta creada exitosamente!');
+        const until = success.trialEndsAt
+          ? ` hasta el ${new Date(success.trialEndsAt).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}`
+          : '';
+        toast.success(`¡Cuenta creada! Tienes 30 días de prueba gratis${until}.`, {
+          description: 'Después eliges un plan y sigues con tus mismos datos.',
+        });
         navigate('/business-setup', { replace: true });
       } else {
         toast.error('Error al crear la cuenta');
@@ -82,12 +87,13 @@ export function Register() {
               Manager Stock
             </h1>
             <p className="text-gray-600">Crear Nueva Cuenta</p>
+            <p className="mt-1 text-sm text-gray-500">30 días de prueba gratis, sin tarjeta.</p>
           </div>
 
           {chosenPlan && (
             <p className="mb-5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900">
-              Elegiste el plan <strong>{PAID_PLAN_NAMES[chosenPlan]}</strong>. Después de configurar tu negocio te
-              mostramos cómo pagarlo.
+              Elegiste el plan <strong>{PAID_PLAN_NAMES[chosenPlan]}</strong>. Empiezas con 30 días gratis; después de
+              configurar tu negocio te mostramos cómo pagarlo.
             </p>
           )}
 

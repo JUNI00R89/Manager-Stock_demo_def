@@ -287,7 +287,7 @@ export function Products() {
             )}
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredProducts.map(product => {
               const isLow = product.stock <= product.minStock;
               const ratio = product.minStock > 0 ? Math.min(100, (product.stock / product.minStock) * 100) : 100;

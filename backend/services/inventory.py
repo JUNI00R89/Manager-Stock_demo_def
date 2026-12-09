@@ -11,7 +11,6 @@ from fastapi import HTTPException
 from backend.core.config import DISCRETE_UNITS
 from backend.core.context import current_business_id, current_identity
 from backend.core.db import table_exists, timestamp_iso
-from backend.core.security import has_permission
 
 
 UNIT_ALIASES = {
@@ -81,9 +80,8 @@ def inventory_settings(conn: sqlite3.Connection) -> dict:
 
 
 def allows_negative_stock(conn: sqlite3.Connection) -> bool:
-    if inventory_settings(conn).get("allowNegativeStock"):
-        return True
-    return has_permission("inventory.negative")
+    # The business setting decides for everyone; "inventory.negative" only lets a user change that setting.
+    return bool(inventory_settings(conn).get("allowNegativeStock"))
 
 
 def current_operator() -> tuple[str | None, str]:
@@ -393,7 +391,7 @@ def inventory_location_out(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "aisle": row["aisle"], "rack": row["rack"], "level": int(row["level"] or 0),
         "capacity": float(row["capacity"] or 0), "active": bool(row["active"]),
         "productCount": int(product_count or 0), "lotUnits": float(lot_units or 0),
-        "label": " · ".join(part for part in [row["zone"], row["aisle"], row["rack"], f"Nivel {row['level']}"] if part),
+        "label": " · ".join(part for part in [row["name"], row["zone"], row["aisle"], row["rack"], f"Nivel {row['level']}"] if part),
         "createdAt": timestamp_iso(row["created_at"]),
     }
 

@@ -5,14 +5,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BusinessSubscriptionRecord, SubscriptionPlanRecord } from '../services/dataService';
 
 const plans: SubscriptionPlanRecord[] = [
-  { id: 'free', name: 'Gratis', priceCOP: 0, maxUsers: 1, maxProducts: 100, paymentUrl: null },
   { id: 'business', name: 'Negocio', priceCOP: 79900, maxUsers: 10, maxProducts: 5000, paymentUrl: null },
 ];
-const free = { plan: plans[0], status: 'active', pendingPlan: null } as unknown as BusinessSubscriptionRecord;
+const trialPlan: SubscriptionPlanRecord = {
+  id: 'trial',
+  name: 'Prueba gratis',
+  priceCOP: 0,
+  maxUsers: 10,
+  maxProducts: 5000,
+};
+const trial = {
+  plan: trialPlan,
+  status: 'active',
+  pendingPlan: null,
+  readOnly: false,
+  expiresAt: '2027-01-05T15:00:00+00:00',
+} as unknown as BusinessSubscriptionRecord;
+const readOnly = {
+  plan: { id: 'free', name: 'Solo consulta', priceCOP: 0, maxUsers: 1, maxProducts: 100 },
+  status: 'expired',
+  pendingPlan: null,
+  readOnly: true,
+  expiresAt: '2026-12-01T15:00:00+00:00',
+} as unknown as BusinessSubscriptionRecord;
 const pending = {
-  plan: plans[0],
+  plan: trialPlan,
   status: 'pending_payment',
-  pendingPlan: plans[1],
+  pendingPlan: plans[0],
 } as unknown as BusinessSubscriptionRecord;
 const selectMock = vi.fn();
 const currentMock = vi.fn();
@@ -40,7 +59,7 @@ describe('Suscripción con el plan elegido al registrarse', () => {
   });
 
   it('muestra el plan elegido y al solicitarlo pasa a pago pendiente', async () => {
-    currentMock.mockResolvedValue(free);
+    currentMock.mockResolvedValue(trial);
     selectMock.mockResolvedValue(pending);
     sessionStorage.setItem('manager_stock_plan_elegido', 'business');
     const user = userEvent.setup();
@@ -64,13 +83,25 @@ describe('Suscripción con el plan elegido al registrarse', () => {
     expect(screen.queryByText('Plan que elegiste')).not.toBeInTheDocument();
   });
 
-  it('se puede seguir con el plan Gratis', async () => {
-    currentMock.mockResolvedValue(free);
+  it('se puede decidir más tarde y seguir con la prueba', async () => {
+    currentMock.mockResolvedValue(trial);
     const user = userEvent.setup();
     renderPage('/subscription?plan=business');
 
-    await user.click(await screen.findByRole('button', { name: 'Seguir con el plan Gratis por ahora' }));
+    expect(await screen.findByText('Prueba gratis')).toBeInTheDocument();
+    expect(screen.getByText(/Vigente hasta el 5 de enero/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Decidir más tarde' }));
     expect(screen.queryByText('Plan que elegiste')).not.toBeInTheDocument();
     expect(selectMock).not.toHaveBeenCalled();
+  });
+
+  it('al vencer sin pagar dice que solo puede consultar y que nada se borra', async () => {
+    currentMock.mockResolvedValue(readOnly);
+    renderPage('/subscription');
+
+    expect(await screen.findByText('Solo consulta', { selector: 'h2' })).toBeInTheDocument();
+    expect(screen.getByText(/Puedes consultar todos tus datos/)).toBeInTheDocument();
+    expect(screen.queryByText(/Vigente hasta/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Solicitar Negocio' })).toBeEnabled();
   });
 });

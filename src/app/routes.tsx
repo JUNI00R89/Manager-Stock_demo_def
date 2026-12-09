@@ -3,14 +3,17 @@ const CountReviews = lazy(() =>
   import('./pages/warehouse/CountReviews').then(module => ({ default: module.CountReviews })),
 );
 const HotelToday = lazy(() => import('./pages/hotel/Today').then(module => ({ default: module.HotelToday })));
+const WaiterMobile = lazy(() =>
+  import('./pages/restaurant/WaiterMobile').then(module => ({ default: module.WaiterMobile })),
+);
 const Customers = lazy(() => import('./pages/Customers').then(module => ({ default: module.Customers })));
 const Account = lazy(() => import('./pages/Account').then(module => ({ default: module.Account })));
 const Billing = lazy(() => import('./pages/Billing').then(module => ({ default: module.Billing })));
 import { createBrowserRouter, Navigate, useLocation, useNavigate, useRouteError } from 'react-router';
 import { useAuth } from './context/AuthContext';
 import { useBusiness } from './context/BusinessContext';
-import { canAccessPath, rolePermissions } from './security/permissions';
-import { isInstalledApp } from './services/installedApp';
+import { canAccessPath, homePathFor, isWaiterScreen, rolePermissions } from './security/permissions';
+import { opensAsApp } from './services/installedApp';
 import { homeAfterSetup } from './utils/chosenPlan';
 const Login = lazy(() => import('./pages/Login').then(module => ({ default: module.Login })));
 const Register = lazy(() => import('./pages/Register').then(module => ({ default: module.Register })));
@@ -86,6 +89,7 @@ const SuspendedBusiness = lazy(() =>
 );
 const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
 const Downloads = lazy(() => import('./pages/Downloads').then(module => ({ default: module.Downloads })));
+const QrRedirect = lazy(() => import('./pages/QrRedirect').then(module => ({ default: module.QrRedirect })));
 const Terms = lazy(() => import('./pages/Legal').then(module => ({ default: module.Terms })));
 const Privacy = lazy(() => import('./pages/Legal').then(module => ({ default: module.Privacy })));
 const DesignPreview = lazy(() => import('./pages/DesignPreview').then(module => ({ default: module.DesignPreview })));
@@ -146,8 +150,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/suspended" replace />;
   }
   if (location.pathname === '/suspended')
-    return <Navigate to={isConfigured ? '/dashboard' : '/business-setup'} replace />;
+    return <Navigate to={isConfigured ? homePathFor(user) : '/business-setup'} replace />;
   if (location.pathname !== '/business-setup' && !isConfigured) return <Navigate to="/business-setup" replace />;
+  // La pantalla de mesero solo ve /mesero (y su cuenta), aunque escriba otra dirección.
+  if (isWaiterScreen(user) && location.pathname !== '/mesero' && location.pathname !== '/account')
+    return <Navigate to="/mesero" replace />;
   if (!canAccessPath(location.pathname, user.role, config, rolePermissions(user))) return <AccessDenied />;
   return <>{children}</>;
 }
@@ -173,10 +180,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   if (user?.role === 'superadmin') return <Navigate to="/platform" replace />;
   if (user)
     return (
-      <Navigate
-        to={user.businessActive === false ? '/suspended' : isConfigured ? '/dashboard' : '/business-setup'}
-        replace
-      />
+      <Navigate to={user.businessActive === false || isConfigured ? homePathFor(user) : '/business-setup'} replace />
     );
   return <>{children}</>;
 }
@@ -237,10 +241,11 @@ const appRoute = (path: string, element: React.ReactNode) => ({
 export const router = createBrowserRouter([
   appRoute(
     '/',
-    // The sales landing page is for the website; an installed app (desktop or Android) opens on the login.
-    <PublicRoute>{isInstalledApp() ? <Navigate to="/login" replace /> : <LandingPage />}</PublicRoute>,
+    // The sales landing page is for the website; an installed app (desktop, Android or installed web app) opens on the login.
+    <PublicRoute>{opensAsApp() ? <Navigate to="/login" replace /> : <LandingPage />}</PublicRoute>,
   ),
   appRoute('/descargas', <Downloads />),
+  appRoute('/qr/:code', <QrRedirect />),
   appRoute('/terminos', <Terms />),
   appRoute('/privacidad', <Privacy />),
   appRoute(
@@ -263,6 +268,7 @@ export const router = createBrowserRouter([
   ),
   appRoute('/suspended', protect(<SuspendedBusiness />)),
   appRoute('/platform', protect(<PlatformAdmin />)),
+  appRoute('/mesero', protect(<WaiterMobile />)),
   {
     // Ruta sin path: aporta el marco persistente y la protección compartida.
     element: protect(<AppShell />),

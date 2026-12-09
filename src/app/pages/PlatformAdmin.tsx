@@ -16,6 +16,7 @@ import {
   LoaderCircle,
   LogOut,
   MessageCircle,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Search,
@@ -44,6 +45,7 @@ import {
   type PlatformUserRecord,
   type SupportCaseRecord,
 } from '../services/dataService';
+import { QrLinksPanel } from './platform/QrLinksPanel';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -81,7 +83,7 @@ interface PlatformBusiness {
   suspensionDescription?: string;
   suspendedAt?: string;
 }
-type TabId = 'overview' | 'businesses' | 'subscriptions' | 'users' | 'support' | 'audit';
+type TabId = 'overview' | 'businesses' | 'subscriptions' | 'users' | 'support' | 'qr' | 'audit';
 type BusinessStatusFilter = 'all' | 'active' | 'suspended';
 type SubscriptionStatusFilter = 'all' | PlatformSubscriptionRecord['status'];
 type UserStatusFilter = 'all' | 'active' | 'suspended';
@@ -97,6 +99,7 @@ const TABS: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
   { id: 'subscriptions', label: 'Suscripciones', icon: CreditCard },
   { id: 'users', label: 'Usuarios', icon: Users },
   { id: 'support', label: 'Soporte', icon: MessageCircle },
+  { id: 'qr', label: 'QR del afiche', icon: QrCode },
   { id: 'audit', label: 'Auditoría', icon: History },
 ];
 
@@ -115,7 +118,8 @@ const ROLE_LABELS: Record<PlatformUserRecord['role'], string> = {
   cashier: 'Cajero',
 };
 const PLAN_NAMES: Record<string, string> = {
-  free: 'Gratis',
+  free: 'Solo consulta',
+  trial: 'Prueba gratis',
   entrepreneur: 'Emprendedor',
   business: 'Negocio',
   enterprise: 'Empresarial',
@@ -145,6 +149,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   subscription_request_cancelled: 'Solicitud de suscripción cancelada',
   support_reply: 'Respuesta de soporte',
   support_case_status: 'Estado de caso actualizado',
+  qr_link_updated: 'Destino del QR cambiado',
 };
 const DETAIL_LABELS: Record<string, string> = {
   active: 'Activo',
@@ -160,6 +165,8 @@ const DETAIL_LABELS: Record<string, string> = {
   status: 'Estado',
   caseId: 'Caso',
   verificationMode: 'Verificación',
+  from: 'Antes',
+  to: 'Ahora',
 };
 
 const plural = (count: number, singular: string, pluralForm: string) =>
@@ -500,7 +507,7 @@ function BusinessDetailDialog({
           </div>
         </DialogHeader>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DetailItem label="Tipo de negocio" value={TYPE_LABELS[business.type] || business.type || '—'} />
           <DetailItem label="Registro" value={formatDate(business.createdAt)} />
           <DetailItem label="Usuarios" value={`${business.users} ${business.users === 1 ? 'cuenta' : 'cuentas'}`} />
@@ -1092,7 +1099,7 @@ export function PlatformAdmin() {
 
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
                 label="Negocios registrados"
                 value={loading && !stats ? '—' : (stats?.businesses ?? businesses.length)}
@@ -1126,7 +1133,7 @@ export function PlatformAdmin() {
               />
             </section>
 
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
               <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
                   <div>
@@ -1228,7 +1235,7 @@ export function PlatformAdmin() {
               </Card>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.1fr_.9fr]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_.9fr]">
               <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
                   <div>
@@ -1273,7 +1280,7 @@ export function PlatformAdmin() {
                   <h2 className="font-bold">Uso de la plataforma</h2>
                   <p className="mt-1 text-sm text-slate-500">Datos operativos de los negocios, no ingresos del SaaS.</p>
                 </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-xl bg-slate-50 p-3">
                     <p className="text-xs text-slate-500">Ventas completadas</p>
                     <p className="mt-1 text-xl font-bold">{stats?.completedSales ?? 0}</p>
@@ -1618,7 +1625,7 @@ export function PlatformAdmin() {
               </Card>
             ) : filteredSubscriptions.length ? (
               <>
-                <div className="grid gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   {pagedSubscriptions.map(subscription => {
                     const isBusy = subscriptionBusyId === subscription.businessId;
                     return (
@@ -1639,7 +1646,7 @@ export function PlatformAdmin() {
                           <SubscriptionStatusPill status={subscription.status} />
                         </div>
 
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="rounded-xl bg-slate-50 p-3">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                               Plan actual
@@ -1847,7 +1854,7 @@ export function PlatformAdmin() {
                     </p>
                   </div>
                 </div>
-                <form onSubmit={submitNewUser} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <form onSubmit={submitNewUser} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="new-user-name">Nombre completo</Label>
                     <Input
@@ -2144,6 +2151,8 @@ export function PlatformAdmin() {
             </Card>
           </div>
         )}
+
+        {activeTab === 'qr' && <QrLinksPanel />}
 
         {activeTab === 'support' && <SupportCenter mode="platform" onChanged={() => void refresh({ silent: true })} />}
 

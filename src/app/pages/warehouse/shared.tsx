@@ -172,15 +172,18 @@ export function ProductSelect({
   onChange,
   placeholder = 'Selecciona un producto…',
   className = '',
+  'aria-label': ariaLabel,
 }: {
   products: Product[];
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  'aria-label'?: string;
 }) {
   return (
     <select
+      aria-label={ariaLabel}
       value={value}
       onChange={event => onChange(event.target.value)}
       className={`h-11 w-full rounded-xl border border-input bg-background px-3 text-sm ${className}`}
@@ -201,15 +204,18 @@ export function LotSelect({
   onChange,
   placeholder = 'Sin lote específico (FEFO)',
   className = '',
+  'aria-label': ariaLabel,
 }: {
   lots: InventoryLotRecord[];
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  'aria-label'?: string;
 }) {
   return (
     <select
+      aria-label={ariaLabel}
       value={value}
       onChange={event => onChange(event.target.value)}
       className={`h-11 w-full rounded-xl border border-input bg-background px-3 text-sm ${className}`}

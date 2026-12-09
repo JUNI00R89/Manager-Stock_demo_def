@@ -71,7 +71,7 @@ export function HotelIncome() {
           </p>
         </header>
         <form
-          className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           onSubmit={e => {
             e.preventDefault();
             setPeriod({ start, end });
@@ -120,7 +120,7 @@ export function HotelIncome() {
                 Exportar CSV
               </Button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
                 ['Cobrado', report.gross],
                 ['Devuelto', report.refunded],
@@ -132,7 +132,7 @@ export function HotelIncome() {
                 </Card>
               ))}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {report.methods.map(row => (
                 <Card key={row.method} className="p-4">
                   <h2 className="font-semibold">{methods[row.method]}</h2>

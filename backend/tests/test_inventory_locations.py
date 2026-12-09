@@ -67,7 +67,14 @@ def run() -> None:
         denied = client.put("/api/inventory/settings", headers=clerk, json={**current, "allowNegativeStock": True})
         assert denied.status_code == 403, denied.text
         assert client.get("/api/inventory/settings", headers=h).json()["allowNegativeStock"] is False
+        # 5. With the setting off, nobody pushes stock below zero, not even the owner.
+        arroz = product.json()["id"]
+        exit_body = {"exitType": "consumption", "reason": "Prueba", "items": [{"productId": arroz, "quantity": 3}]}
+        blocked = client.post("/api/inventory/exits", headers=h, json=exit_body)
+        assert blocked.status_code == 409 and "insuficiente" in blocked.json()["detail"], blocked.text
         assert client.put("/api/inventory/settings", headers=h, json={**current, "allowNegativeStock": True}).status_code == 200, "the owner may"
+        allowed = client.post("/api/inventory/exits", headers=h, json=exit_body)
+        assert allowed.status_code == 201, allowed.text
     print("OK: ubicaciones por defecto protegidas y stock negativo con permiso propio")
 
 
