@@ -167,7 +167,7 @@ export function SupportCenter({ mode, onChanged }: { mode: SupportMode; onChange
           Actualizar
         </Button>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(220px,.8fr)_minmax(0,1.7fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(220px,.8fr)_minmax(0,1.7fr)]">
         {mode === 'platform' && (
           <Card className="overflow-hidden rounded-2xl border-border/70">
             <div className="border-b border-border px-4 py-3">

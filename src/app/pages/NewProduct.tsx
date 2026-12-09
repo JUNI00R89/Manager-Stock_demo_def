@@ -347,13 +347,13 @@ export function NewProduct() {
         {loading ? (
           <Card className="rounded-2xl p-12 text-center text-muted-foreground">Cargando producto…</Card>
         ) : (
-          <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_300px]">
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
             <Card className="space-y-6 rounded-2xl border-border/70 p-6 shadow-sm sm:p-8">
               <div>
                 <h2 className="font-semibold">Información principal</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Los campos con * son obligatorios.</p>
               </div>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="name">Nombre del producto *</Label>
                   <Input
@@ -556,7 +556,7 @@ export function NewProduct() {
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="new-category-name">Nombre *</Label>
                       <Input
@@ -599,7 +599,7 @@ export function NewProduct() {
               )}
               <div className="border-t border-border/70 pt-6">
                 <h2 className="font-semibold">Precios y stock</h2>
-                <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="price">Precio de venta (COP) *</Label>
                     <Input

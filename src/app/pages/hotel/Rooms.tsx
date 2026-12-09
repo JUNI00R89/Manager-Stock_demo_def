@@ -7,7 +7,20 @@ import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
-import { Bed, Users, Calendar, DollarSign, CheckCircle, Clock, Wrench, Plus, RefreshCw, X, Save } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bed,
+  Users,
+  Calendar,
+  DollarSign,
+  CheckCircle,
+  Clock,
+  Wrench,
+  Plus,
+  RefreshCw,
+  X,
+  Save,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '../../utils/notifications';
 import {
@@ -21,6 +34,14 @@ import {
 } from '../../services/dataService';
 
 import { HotelAccountDialog } from './HotelAccountDialog';
+
+const todayBogota = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 
 const ROOM_TYPES: Record<string, string> = {
   single: 'Individual',
@@ -210,7 +231,7 @@ export function Rooms() {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <div className="space-y-2">
                 <Label htmlFor="room-number">Número *</Label>
                 <Input
@@ -334,7 +355,7 @@ export function Rooms() {
               .map(floor => (
                 <section key={floor} className="space-y-3">
                   <h2 className="text-lg font-semibold text-foreground">Piso {floor}</h2>
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {rooms
                       .filter(r => r.floor === floor)
                       .map(room => {
@@ -374,6 +395,15 @@ export function Rooms() {
                                 <p className="mt-1 text-xs text-muted-foreground">
                                   {reservation.checkIn} → {reservation.checkOut}
                                 </p>
+                                {reservation.status === 'checkin' && reservation.checkOut < todayBogota() && (
+                                  <p
+                                    role="status"
+                                    className="mt-2 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                                  >
+                                    <AlertTriangle size={14} aria-hidden="true" />
+                                    Salida vencida: debía salir el {reservation.checkOut}
+                                  </p>
+                                )}
                                 <p className="mt-1 text-sm font-semibold">
                                   Total:{' '}
                                   {new Intl.NumberFormat('es-CO', {

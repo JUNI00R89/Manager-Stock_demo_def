@@ -148,7 +148,7 @@ export function ProductRiskCard({ products, sales }: ProductRiskCardProps) {
 
       {tab === 'riesgos' && (
         <>
-          <div className="mt-4 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-border/60 p-3">
                 <p className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -437,7 +437,7 @@ export function ProductRiskCard({ products, sales }: ProductRiskCardProps) {
 
       {tab === 'ciencia' && (
         <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border/60 p-3">
               <p className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-muted-foreground">
                 <TrendingUp className="h-3 w-3" /> Concentración (Pareto)

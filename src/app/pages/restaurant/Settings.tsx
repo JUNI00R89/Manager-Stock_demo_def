@@ -272,7 +272,7 @@ export function RestaurantSettingsPage() {
                 </p>
               </div>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,12rem)_auto] sm:items-end">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,12rem)_auto] sm:items-end">
               <div>
                 <Label htmlFor="start-time">Hora de inicio</Label>
                 <Input
@@ -320,7 +320,7 @@ export function RestaurantSettingsPage() {
             </div>
 
             {tablesLoading ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[1, 2, 3, 4].map(item => (
                   <div key={item} className="h-28 animate-pulse rounded-2xl border border-border bg-muted/50" />
                 ))}
@@ -334,7 +334,7 @@ export function RestaurantSettingsPage() {
                 </p>
               </div>
             ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {tables.map(table => (
                   <article
                     key={table.id}
@@ -514,7 +514,7 @@ export function RestaurantSettingsPage() {
               El nombre visible es opcional; si lo dejas vacío se usará “Mesa {tableNumber}”.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="table-number">Número</Label>
               <Input

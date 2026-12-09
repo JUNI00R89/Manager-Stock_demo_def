@@ -66,7 +66,7 @@ export function OptionPicker({
                     {rule}
                   </span>
                 </legend>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {group.options.map(option => {
                     const checked = selected.includes(option.id);
                     const full = !checked && group.maxSelect > 1 && count >= group.maxSelect;

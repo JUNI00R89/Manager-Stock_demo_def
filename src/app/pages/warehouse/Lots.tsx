@@ -115,7 +115,7 @@ export function WarehouseLots() {
           }
         />
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Lotes con existencias"
             value={lots.length}
@@ -147,7 +147,7 @@ export function WarehouseLots() {
         </div>
 
         <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
-          <div className="grid gap-3 md:grid-cols-[1fr_190px_230px]">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_190px_230px]">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input

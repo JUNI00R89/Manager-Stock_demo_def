@@ -161,7 +161,7 @@ export function Locations() {
           }
         />
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <StatCard
             label="Ubicaciones activas"
             value={locations.length}
@@ -182,10 +182,11 @@ export function Locations() {
         {canEdit && (
           <Card className="rounded-2xl border-border/70 p-5 shadow-sm sm:p-6">
             <h2 className="font-semibold">{editingId ? 'Editar ubicación' : 'Nueva ubicación'}</h2>
-            <form onSubmit={save} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <form onSubmit={save} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1">
                 <Label className="text-xs">Código *</Label>
                 <Input
+                  aria-label="Código"
                   value={draft.code}
                   onChange={event => setDraft(prev => ({ ...prev, code: event.target.value }))}
                   placeholder="Ej. A-1-R1"
@@ -195,6 +196,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Nombre</Label>
                 <Input
+                  aria-label="Nombre"
                   value={draft.name}
                   onChange={event => setDraft(prev => ({ ...prev, name: event.target.value }))}
                   placeholder="Ej. Cocina fría"
@@ -204,6 +206,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Zona</Label>
                 <Input
+                  aria-label="Zona"
                   value={draft.zone}
                   onChange={event => setDraft(prev => ({ ...prev, zone: event.target.value }))}
                   placeholder="A"
@@ -213,6 +216,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Pasillo</Label>
                 <Input
+                  aria-label="Pasillo"
                   value={draft.aisle}
                   onChange={event => setDraft(prev => ({ ...prev, aisle: event.target.value }))}
                   className="h-10 rounded-xl"
@@ -221,6 +225,7 @@ export function Locations() {
               <div className="space-y-1">
                 <Label className="text-xs">Rack</Label>
                 <Input
+                  aria-label="Rack"
                   value={draft.rack}
                   onChange={event => setDraft(prev => ({ ...prev, rack: event.target.value }))}
                   className="h-10 rounded-xl"
@@ -230,6 +235,7 @@ export function Locations() {
                 <div className="space-y-1">
                   <Label className="text-xs">Nivel</Label>
                   <Input
+                    aria-label="Nivel"
                     type="number"
                     min="0"
                     max="999"
@@ -241,6 +247,7 @@ export function Locations() {
                 <div className="space-y-1">
                   <Label className="text-xs">Capacidad</Label>
                   <Input
+                    aria-label="Capacidad"
                     type="number"
                     min="0"
                     step="1"
@@ -278,7 +285,7 @@ export function Locations() {
           </Card>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {allLocations.map(location => {
             const occupancy = Math.round(
               ((Number(location.lotUnits) || 0) / Math.max(1, Number(location.capacity) || 1)) * 100,
