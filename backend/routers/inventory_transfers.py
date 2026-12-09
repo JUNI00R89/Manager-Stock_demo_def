@@ -51,7 +51,7 @@ def transfer_record_out(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "createdAt": timestamp_iso(row["created_at"]), "sentAt": timestamp_iso(row["sent_at"]),
         "receivedAt": timestamp_iso(row["received_at"]), "items": items,
         "totalUnits": round(sum(float(item["quantity"] or 0) for item in items), 6),
-        "totalCost": round(sum(float(item["quantity"] or 0) * float(item["unit_cost"] or 0) for item in items), 2),
+        "totalCost": round(sum(item["quantity"] * item["unitCost"] for item in items), 2),
     }
 
 
