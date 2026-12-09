@@ -37,6 +37,10 @@ READ_ONLY_ALLOWED_PATHS = SUSPENSION_ALLOWED_PATHS | {"/api/subscription"}
 # Una ruta /api que no aparezca aquí no la puede usar ningún rol personalizado.
 ROUTE_PERMISSIONS: tuple[tuple[str, str, str], ...] = (
     ("/api/tables*", "orders.view", "orders.manage"),
+    ("/api/restaurant/prefs/catalog", "orders.view", "catalog.edit"),
+    ("/api/restaurant/prefs/settings", "orders.view", "orders.manage"),
+    ("/api/restaurant/prefs", "orders.view", "orders.view"),
+    ("/api/restaurant/staff*", "orders.view", "orders.manage"),
     ("/api/dashboard", "dashboard.view", "dashboard.view"),
     ("/api/product-categories", "catalog.view", "catalog.create"),
     ("/api/hotel/reports/income", "reports.view", "reports.view"),
@@ -104,6 +108,9 @@ def required_permission_for_request(path: str, method: str) -> str | None:
         return _inventory_permission(path, method)
     if path.startswith("/api/sales/") and path.endswith("/cancel"):
         return "sales.cancel"
+    # Comprobar el PIN de un mesero no cambia nada: basta con poder ver los pedidos.
+    if path.startswith("/api/restaurant/staff/") and path.endswith("/verify-pin"):
+        return "orders.view"
     for pattern, read_permission, write_permission in ROUTE_PERMISSIONS:
         if _matches(pattern, path):
             return read_permission if method == "GET" else write_permission
@@ -122,7 +129,7 @@ def _module_for_request(path: str, method: str) -> str | None:
         return "inventory"
     if path.startswith("/api/sales") or path.startswith("/api/cash/"):
         return "pos"
-    if path.startswith("/api/orders") or path.startswith("/api/tables"):
+    if path.startswith(("/api/orders", "/api/tables", "/api/restaurant/")):
         return "orders"
     return None
 
@@ -177,6 +184,10 @@ def _cashier_allowed(path: str, method: str) -> bool:
         return method in {"GET", "POST"}
     if path.startswith("/api/orders/"):
         return method == "PATCH"
+    if path in {"/api/restaurant/staff", "/api/restaurant/prefs"}:
+        return method == "GET"
+    if path.startswith("/api/restaurant/staff/") and path.endswith("/verify-pin"):
+        return method == "POST"
     return False
 
 
