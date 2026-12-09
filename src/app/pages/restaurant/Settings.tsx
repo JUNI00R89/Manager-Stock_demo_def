@@ -35,7 +35,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { dataService, type RestaurantTableRecord } from '../../services/dataService';
 import { useAuth } from '../../context/AuthContext';
 import { useRestaurantScope } from '../../utils/restaurantScope';
-import { useRestaurantStaff, RESTAURANT_ROLE_LABELS, type RestaurantStaff } from '../../utils/restaurantStaffStore';
+import {
+  canManageRestaurantTeam,
+  useRestaurantStaff,
+  RESTAURANT_ROLE_LABELS,
+  type RestaurantStaff,
+} from '../../utils/restaurantStaffStore';
 import { useRestaurantSettings } from '../../utils/restaurantSettingsStore';
 import { useRestaurantTables } from '../../utils/restaurantOrdersHook';
 import { getInitials } from '../../utils/restaurantFormat';
@@ -48,9 +53,10 @@ export function RestaurantSettingsPage() {
   const scope = useRestaurantScope();
   const { settings, saveSettings, setTableName, removeTableName } = useRestaurantSettings(scope);
   const { tables, loading: tablesLoading, refresh: refreshTables } = useRestaurantTables();
-  const { staff, activeByRole, addStaff, updateStaff, removeStaff, setActive } = useRestaurantStaff(
+  const { staff, activeByRole, addStaff, updateStaff, removeStaff, setActive, requiresPin } = useRestaurantStaff(
     scope,
     user?.name || '',
+    canManageRestaurantTeam(user),
   );
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'usuarios' ? 'usuarios' : 'mesas';
@@ -175,6 +181,8 @@ export function RestaurantSettingsPage() {
   const [staffName, setStaffName] = useState('');
   const [staffRole, setStaffRole] = useState<EmpleadoRol>('mesero');
   const [staffPin, setStaffPin] = useState('');
+  const [removePin, setRemovePin] = useState(false);
+  const [savingStaff, setSavingStaff] = useState(false);
   const [staffActiveState, setStaffActiveState] = useState(true);
   const [deleteStaffTarget, setDeleteStaffTarget] = useState<RestaurantStaff | null>(null);
 
@@ -183,6 +191,7 @@ export function RestaurantSettingsPage() {
     setStaffName('');
     setStaffRole('mesero');
     setStaffPin('');
+    setRemovePin(false);
     setStaffActiveState(true);
     setStaffDialogOpen(true);
   };
@@ -191,12 +200,13 @@ export function RestaurantSettingsPage() {
     setEditingStaff(person);
     setStaffName(person.name);
     setStaffRole(person.role);
-    setStaffPin(person.pin || '');
+    setStaffPin(''); // el PIN guardado no se muestra: vacío lo conserva
+    setRemovePin(false);
     setStaffActiveState(person.active);
     setStaffDialogOpen(true);
   };
 
-  const saveStaff = () => {
+  const saveStaff = async () => {
     if (staffName.trim().length < 2) {
       toast.error('Escribe el nombre de la persona.');
       return;
@@ -205,25 +215,36 @@ export function RestaurantSettingsPage() {
       toast.error('El PIN debe tener entre 4 y 8 dígitos.');
       return;
     }
-    if (editingStaff) {
-      updateStaff(editingStaff.id, {
-        name: staffName,
-        role: staffRole,
-        pin: staffPin,
-        active: staffActiveState,
-      });
-      toast.success('Usuario actualizado.');
-    } else {
-      addStaff({ name: staffName, role: staffRole, pin: staffPin });
-      toast.success('Usuario agregado.');
+    setSavingStaff(true);
+    try {
+      if (editingStaff) {
+        await updateStaff(editingStaff.id, {
+          name: staffName,
+          role: staffRole,
+          pin: removePin ? '' : staffPin.trim() || undefined,
+          active: staffActiveState,
+        });
+        toast.success('Usuario actualizado.');
+      } else {
+        await addStaff({ name: staffName, role: staffRole, pin: staffPin });
+        toast.success('Usuario agregado.');
+      }
+      setStaffDialogOpen(false);
+    } catch (reason) {
+      toastError(reason, 'No se pudo guardar el usuario.');
+    } finally {
+      setSavingStaff(false);
     }
-    setStaffDialogOpen(false);
   };
 
   const confirmDeleteStaff = async () => {
     if (!deleteStaffTarget) return;
-    removeStaff(deleteStaffTarget.id);
-    toast.success('Usuario eliminado.');
+    try {
+      await removeStaff(deleteStaffTarget.id);
+      toast.success('Usuario eliminado.');
+    } catch (reason) {
+      toastError(reason, 'No se pudo eliminar el usuario.');
+    }
   };
 
   return (
@@ -430,7 +451,7 @@ export function RestaurantSettingsPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-semibold text-foreground">{person.name}</p>
                             <Badge variant="outline">{RESTAURANT_ROLE_LABELS[person.role]}</Badge>
-                            {person.pin && (
+                            {requiresPin(person) && (
                               <Badge
                                 variant="outline"
                                 className="border-amber-500/30 text-amber-700 dark:text-amber-300"
@@ -613,10 +634,19 @@ export function RestaurantSettingsPage() {
                 onChange={event => setStaffPin(event.target.value.replace(/\D/g, ''))}
                 className="mt-1 h-11"
                 maxLength={8}
-                placeholder="4 a 8 dígitos"
+                placeholder={editingStaff?.hasPin ? 'Escribe uno nuevo para cambiarlo' : '4 a 8 dígitos'}
                 autoComplete="off"
+                disabled={removePin}
               />
-              <p className="mt-1 text-xs text-muted-foreground">Déjalo vacío para no pedir PIN.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {editingStaff?.hasPin ? 'Tiene PIN. Déjalo vacío para conservarlo.' : 'Déjalo vacío para no pedir PIN.'}
+              </p>
+              {editingStaff?.hasPin && (
+                <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-foreground">
+                  <Switch checked={removePin} onCheckedChange={setRemovePin} />
+                  Quitar PIN
+                </label>
+              )}
             </div>
             {editingStaff && (
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-foreground">
@@ -629,7 +659,7 @@ export function RestaurantSettingsPage() {
             <Button variant="outline" className="h-11" onClick={() => setStaffDialogOpen(false)}>
               Cancelar
             </Button>
-            <Button className="h-11" onClick={saveStaff}>
+            <Button className="h-11" onClick={() => void saveStaff()} disabled={savingStaff}>
               <Save size={17} /> Guardar usuario
             </Button>
           </DialogFooter>

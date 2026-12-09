@@ -1,4 +1,10 @@
 import { createScopedLocalStore, useScopedLocalStore } from './restaurantStorage';
+import {
+  pushRestaurantPrefs,
+  registerPrefsApplier,
+  syncRestaurantPrefs,
+  usePeriodicSync,
+} from './restaurantServerSync';
 
 export interface RestaurantSettings {
   /** Hora local en la que inicia la jornada, formato HH:mm. */
@@ -40,21 +46,30 @@ const settingsStore = createScopedLocalStore<RestaurantSettings>(
   normalizeSettings,
 );
 
+registerPrefsApplier('settings', (scope, value) => settingsStore.set(scope, normalizeSettings(value)));
+
+/** Cambia los ajustes en este equipo y los envía al servidor para los demás. */
+function changeSettings(scope: string, updater: (current: RestaurantSettings) => RestaurantSettings) {
+  const next = settingsStore.update(scope, updater);
+  pushRestaurantPrefs('settings', next);
+}
+
 export function useRestaurantSettings(scope: string) {
   const settings = useScopedLocalStore(settingsStore, scope);
+  usePeriodicSync(`prefs:${scope}`, () => syncRestaurantPrefs(scope));
   return {
     settings,
     saveSettings: (patch: Partial<RestaurantSettings>) =>
-      settingsStore.update(scope, current => normalizeSettings({ ...current, ...patch })),
+      changeSettings(scope, current => normalizeSettings({ ...current, ...patch })),
     setTableName: (tableId: string, name: string) =>
-      settingsStore.update(scope, current => {
+      changeSettings(scope, current => {
         const tableNames = { ...current.tableNames };
         if (name.trim()) tableNames[tableId] = name.trim();
         else delete tableNames[tableId];
         return { ...current, tableNames };
       }),
     removeTableName: (tableId: string) =>
-      settingsStore.update(scope, current => {
+      changeSettings(scope, current => {
         const tableNames = { ...current.tableNames };
         delete tableNames[tableId];
         return { ...current, tableNames };

@@ -736,6 +736,8 @@ export interface AuthUser {
   subscription: 'basic' | 'premium';
   /** Sidebar paths this user chose to hide (visual only). */
   hiddenNav?: string[];
+  /** Qué ve: la app completa o solo la pantalla de mesero (celular propio o compartido). */
+  screen?: 'full' | 'waiter' | 'waiter_shared';
 }
 
 export interface AuthResponse {
@@ -1488,6 +1490,65 @@ async function withOfflineCopy<T>(key: string, load: () => Promise<T>): Promise<
 }
 function uniqueId(prefix: string) {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+}
+
+// --- Restaurante: personal con PIN y ajustes compartidos entre el PC y los celulares ---
+export interface RestaurantStaffRecord {
+  id: string;
+  name: string;
+  role: 'mesero' | 'cocina' | 'admin';
+  active: boolean;
+  hasPin: boolean;
+  createdAt: string;
+}
+
+export function getRestaurantStaff(): Promise<RestaurantStaffRecord[]> {
+  return api<RestaurantStaffRecord[]>('/restaurant/staff');
+}
+
+export function createRestaurantStaff(input: {
+  name: string;
+  role: RestaurantStaffRecord['role'];
+  active?: boolean;
+  pin?: string;
+}): Promise<RestaurantStaffRecord> {
+  return api<RestaurantStaffRecord>('/restaurant/staff', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateRestaurantStaff(
+  id: string,
+  input: { name?: string; role?: RestaurantStaffRecord['role']; active?: boolean; pin?: string },
+): Promise<RestaurantStaffRecord> {
+  return api<RestaurantStaffRecord>(`/restaurant/staff/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteRestaurantStaff(id: string): Promise<void> {
+  await api<null>(`/restaurant/staff/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** true si el PIN es correcto (o la persona no tiene PIN); false si es incorrecto. Un bloqueo (429) lanza el error. */
+export async function verifyRestaurantStaffPin(id: string, pin: string): Promise<boolean> {
+  try {
+    await api<null>(`/restaurant/staff/${encodeURIComponent(id)}/verify-pin`, {
+      method: 'POST',
+      body: JSON.stringify({ pin }),
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return false;
+    throw error;
+  }
+}
+
+export function getRestaurantPrefs(): Promise<{ settings: unknown | null; catalog: unknown | null }> {
+  return api<{ settings: unknown | null; catalog: unknown | null }>('/restaurant/prefs');
+}
+
+export async function saveRestaurantPrefs(key: 'settings' | 'catalog', value: unknown): Promise<void> {
+  await api<{ value: unknown }>(`/restaurant/prefs/${key}`, { method: 'PUT', body: JSON.stringify({ value }) });
 }
 
 export const dataService = {
