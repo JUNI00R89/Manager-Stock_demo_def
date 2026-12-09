@@ -44,12 +44,7 @@ services:
         value: https://manager-stock-api.onrender.com/api
     # La web maneja sus propias rutas (/login, /pos…): cualquier dirección abre la aplicación.
     routes:
-      # QR del afiche impreso: el QR lleva siempre a /qr/afiche, que nunca cambia.
-      # Para mandarlo a otro sitio, cambia solo «destination» (un camino de la web o un link completo).
-      # Debe ir antes de la regla de abajo.
-      - type: redirect
-        source: /qr/afiche
-        destination: /
+      # El QR del afiche lleva a /qr/afiche; a dónde manda se cambia en Plataforma → «QR del afiche».
       - type: rewrite
         source: /*
         destination: /index.html
