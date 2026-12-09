@@ -84,6 +84,7 @@ def public_user(row: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dic
         result["hiddenNav"] = []
     result["termsAcceptedAt"] = row["terms_accepted_at"] if "terms_accepted_at" in keys else None
     result["termsVersion"] = row["terms_version"] if "terms_version" in keys else None
+    result["screen"] = row["app_screen"] if "app_screen" in keys else "full"
     result["customRoleName"] = None
     result["permissions"] = []
     result["businessActive"] = True
