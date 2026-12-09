@@ -92,6 +92,8 @@ failed_logins_by_email = SlidingWindowLimiter(_env_int("MANAGER_STOCK_LOGIN_MAX_
 failed_logins_by_ip = SlidingWindowLimiter(_env_int("MANAGER_STOCK_LOGIN_MAX_PER_IP", 20), _WINDOW)
 # Registros por IP (evita crear cuentas/negocios en masa).
 registrations_by_ip = SlidingWindowLimiter(_env_int("MANAGER_STOCK_REGISTER_MAX_PER_IP", 10), 60 * 60)
+# PIN incorrectos por persona del restaurante (celular compartido entre meseros).
+failed_pins_by_staff = SlidingWindowLimiter(5, 15 * 60)
 
 
 def client_ip(request: Request) -> str:
@@ -111,5 +113,5 @@ def too_many_attempts(retry_after: int, message: str) -> HTTPException:
 
 def reset_all() -> None:
     """Limpia todos los contadores (útil en pruebas)."""
-    for limiter in (failed_logins_by_email, failed_logins_by_ip, registrations_by_ip):
+    for limiter in (failed_logins_by_email, failed_logins_by_ip, registrations_by_ip, failed_pins_by_staff):
         limiter.reset()
