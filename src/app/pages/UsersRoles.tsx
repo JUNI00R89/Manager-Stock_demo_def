@@ -817,7 +817,11 @@ export function UsersRoles() {
                               value={target.customRoleId ? `custom:${target.customRoleId}` : target.role}
                               onValueChange={value => void changeRole(target, value)}
                             >
-                              <SelectTrigger className="h-8 min-w-48" disabled={updatingUserId === target.id}>
+                              <SelectTrigger
+                                aria-label={`Rol de ${target.name}`}
+                                className="h-8 min-w-48"
+                                disabled={updatingUserId === target.id}
+                              >
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
