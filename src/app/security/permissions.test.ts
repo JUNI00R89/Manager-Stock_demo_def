@@ -5,7 +5,9 @@ import {
   canAccessPath,
   canManageUsers,
   canPerformAction,
+  homePathFor,
   isBaseStaff,
+  isWaiterScreen,
   rolePermissions,
   roleLabel,
 } from './permissions';
@@ -257,5 +259,38 @@ describe('empleado base según el tipo de negocio', () => {
     expect(rolePermissions(cashier)).toBeUndefined();
     expect(isBaseStaff(cashier)).toBe(false);
     expect(canAccessPath('/pos', 'cashier', config(), rolePermissions(cashier))).toBe(true);
+  });
+});
+
+describe('pantalla de mesero', () => {
+  const food = config({
+    type: 'restaurant',
+    features: { ...baseFeatures, tables: true },
+    foodConfig: { activeModules: ['menu', 'caja', 'pedidos'] },
+  } as Partial<BusinessConfig>);
+
+  it('dice quién usa la pantalla de mesero', () => {
+    expect(isWaiterScreen({ screen: 'waiter' })).toBe(true);
+    expect(isWaiterScreen({ screen: 'waiter_shared' })).toBe(true);
+    expect(isWaiterScreen({ screen: 'full' })).toBe(false);
+    expect(isWaiterScreen({ screen: undefined })).toBe(false);
+    expect(isWaiterScreen(null)).toBe(false);
+  });
+
+  it('elige la pantalla de inicio', () => {
+    expect(homePathFor({ role: 'cashier', screen: 'waiter', businessActive: true })).toBe('/mesero');
+    expect(homePathFor({ role: 'cashier', screen: 'waiter_shared' })).toBe('/mesero');
+    expect(homePathFor({ role: 'cashier', screen: 'full' })).toBe('/dashboard');
+    expect(homePathFor({ role: 'superadmin', screen: 'full' })).toBe('/platform');
+    expect(homePathFor({ role: 'owner', screen: 'waiter', businessActive: false })).toBe('/suspended');
+  });
+
+  it('abre /mesero solo con el módulo de pedidos', () => {
+    expect(canAccessPath('/mesero', 'cashier', food)).toBe(true);
+    expect(canAccessPath('/mesero', 'cashier', food, ['dashboard.view', 'orders.manage', 'orders.view'])).toBe(true);
+    expect(canAccessPath('/mesero', 'cashier', food, ['dashboard.view', 'orders.view'])).toBe(false);
+    const sinPedidos = { ...food, foodConfig: { activeModules: ['menu', 'caja'] } } as BusinessConfig;
+    expect(canAccessPath('/mesero', 'cashier', sinPedidos)).toBe(false);
+    expect(canAccessPath('/mesero', 'owner', config())).toBe(false);
   });
 });
