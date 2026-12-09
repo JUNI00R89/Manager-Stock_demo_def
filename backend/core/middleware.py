@@ -288,7 +288,7 @@ async def _store_reply(response, identity: dict, key: str, method: str, path: st
 async def authenticate_and_authorize(request: Request, call_next):
     path = request.url.path
     method = request.method
-    if not path.startswith("/api/") or method == "OPTIONS" or path in PUBLIC_PATHS:
+    if not path.startswith("/api/") or method == "OPTIONS" or path in PUBLIC_PATHS or path.startswith("/api/public/"):
         return await call_next(request)
 
     auth_header = request.headers.get("authorization", "")

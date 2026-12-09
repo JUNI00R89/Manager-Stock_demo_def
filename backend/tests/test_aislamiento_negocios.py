@@ -56,8 +56,9 @@ ID_TABLES = {
     "business": "businesses", "idempotencykey": "sales", "return": "sale_returns", "movement": "inventory_movements",
     "staff": "restaurant_staff",
 }
-# Parámetros de la URL que no son ids de un negocio: se prueban con un valor fijo.
-FIXED_PARAMS = {"key": "settings"}
+# Parámetros de la URL que no son ids de un negocio: se prueban con un valor fijo
+# (el QR del afiche es de toda la plataforma).
+FIXED_PARAMS = {"key": "settings", "code": "afiche"}
 COLUMN_FOR = {"barcode": "barcode", "idempotencykey": "idempotency_key", "business": "id"}
 
 
