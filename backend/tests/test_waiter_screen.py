@@ -84,6 +84,10 @@ def run() -> None:
         assert created.status_code == 201, created.text
         ana = {"Authorization": f"Bearer {login(client, 'ana@test.local')['access_token']}"}
         assert client.get("/api/orders", headers=ana).status_code == 200
+        # Para tomar pedidos hay que ver el menú y sus opciones (antes respondía 403 y el mesero veía el menú vacío).
+        assert client.get("/api/products", headers=ana).status_code == 200
+        assert client.get("/api/product-options", headers=ana).status_code == 200
+        assert client.get("/api/tables", headers=ana).status_code == 200
         assert client.post("/api/sales", headers=ana, json={"items": [], "paymentMethod": "cash"}).status_code == 403
 
         # Un rol propio llamado «Mesero» creado antes de la primera consulta queda marcado, sin duplicarse.

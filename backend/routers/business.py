@@ -170,9 +170,10 @@ def ensure_waiter_role(conn: sqlite3.Connection, business_id: str) -> None:
         return
     if conn.execute("SELECT 1 FROM custom_roles WHERE business_id=? AND preset='waiter'", (business_id,)).fetchone():
         return
-    named = conn.execute("SELECT id FROM custom_roles WHERE business_id=? AND lower(name)='mesero'", (business_id,)).fetchone()
+    named = conn.execute("SELECT id,permissions_json FROM custom_roles WHERE business_id=? AND lower(name)='mesero'", (business_id,)).fetchone()
     if named:
-        conn.execute("UPDATE custom_roles SET preset='waiter' WHERE id=?", (named["id"],))
+        permissions = expand_role_permissions([*json.loads(named["permissions_json"] or "[]"), "orders.manage"])
+        conn.execute("UPDATE custom_roles SET preset='waiter', permissions_json=? WHERE id=?", (json.dumps(permissions), named["id"]))
         return
     owner = conn.execute("SELECT id FROM auth_users WHERE business_id=? AND role='owner' ORDER BY created_at LIMIT 1", (business_id,)).fetchone()
     conn.execute("INSERT INTO custom_roles (id,business_id,name,permissions_json,created_by,preset) VALUES (?,?,?,?,?,'waiter')",
@@ -213,7 +214,8 @@ def expand_role_permissions(requested: list[str]) -> list[str]:
         # The POS needs catalog reads and the authorized cash-session workflow.
         "sales.create": {"sales.view", "catalog.view", "cash.view", "cash.manage"},
         "sales.cancel": {"sales.view"},
-        "orders.manage": {"orders.view"},
+        # Tomar pedidos exige ver el menú (productos y sus opciones).
+        "orders.manage": {"orders.view", "catalog.view"},
         "services.manage": {"services.view"},
         "hotel.manage": {"hotel.view"},
         "reports.view": {"sales.view", "catalog.view"},
