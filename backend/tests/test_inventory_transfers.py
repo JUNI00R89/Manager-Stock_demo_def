@@ -25,6 +25,8 @@ def run() -> None:
         assert client.put("/api/business/config", headers=h, json=WAREHOUSE).status_code == 200
         origin = client.post("/api/inventory/locations", headers=h, json={"code": "A-1", "name": "Estante", "aisle": "1"}).json()["id"]
         destination = client.post("/api/inventory/locations", headers=h, json={"code": "B-1", "name": "Despacho", "aisle": "2"}).json()["id"]
+        labels = {item["code"]: item["label"] for item in client.get("/api/inventory/locations", headers=h).json()}
+        assert labels["A-1"] == "Estante · 1 · Nivel 1", f"el nombre se ve en las listas de ubicaciones: {labels}"
         product = client.post("/api/products", headers=h, json={"name": "Guantes", "sku": "GU1", "category": "Mercancía", "price": 5000, "cost": 2000, "stock": 10, "minStock": 0})
         assert product.status_code == 201, product.text
         product_id = product.json()["id"]
