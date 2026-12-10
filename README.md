@@ -6,6 +6,44 @@ Aplicación web para administrar productos, ventas, existencias, proveedores, ca
 
 > **Estado:** versión de desarrollo/pruebas locales. Las funciones centrales de autenticación, permisos, catálogo, ventas, caja, pedidos de comidas y administración global tienen implementación en el backend y pruebas. No debe publicarse directamente en Internet ni considerarse todavía un servicio comercial multiusuario listo para producción.
 
+<p align="center">
+  <img src="docs/img/readme/panel.png" alt="Panel de control de Manager Stock con las ventas del día, el ticket promedio y la gráfica de ingresos de los últimos 7 días" width="900">
+</p>
+
+<p align="center">
+  <a href="https://manager-stock-oficial.onrender.com"><b>Abrir la app</b></a> ·
+  <a href="https://github.com/JUNI00R89/Manager_Stock-"><b>Repositorio oficial</b></a> ·
+  <a href="https://github.com/JUNI00R89/Manager_Stock-/releases/latest"><b>Descargar para Android</b></a>
+</p>
+
+## Así se ve
+
+Una venta de principio a fin: buscar el producto, armar el carrito, cobrar en
+efectivo y recibir el comprobante.
+
+<p align="center">
+  <img src="docs/img/readme/venta.gif" alt="Animación de una venta en el punto de venta: se busca café, se agregan cuatro productos al carrito, se cobra en efectivo y aparece el comprobante" width="900">
+</p>
+
+| | |
+|---|---|
+| <img src="docs/img/readme/punto-de-venta.png" alt="Punto de venta con la lista de productos, filtros por categoría y el carrito con cuatro productos"> | <img src="docs/img/readme/reportes.png" alt="Reportes y rentabilidad con ingresos, costo, utilidad y una gráfica de barras por día"> |
+| **Punto de venta:** búsqueda, escáner, categorías y varios medios de pago. | **Reportes:** ingresos, costo de lo vendido y utilidad por periodo. |
+| <img src="docs/img/readme/productos.png" alt="Catálogo de productos con valor del inventario, existencias y precios"> | <img src="docs/img/readme/bodega.png" alt="Resumen de bodega con valor al costo y a la venta, stock crítico y accesos a entradas, salidas y traslados"> |
+| **Productos:** existencias, precios y valor del inventario. | **Bodega:** entradas, salidas, traslados, conteos y lotes. |
+| <img src="docs/img/readme/hotel-disponibilidad.png" alt="Calendario de disponibilidad del hotel con las reservas por habitación"> | <img src="docs/img/readme/restaurante-catalogo.png" alt="Catálogo del restaurante con productos de venta, venta directa e ingredientes"> |
+| **Hotel:** reservas por habitación en un calendario. | **Comidas:** carta, venta directa, recetas y cocina. |
+| <img src="docs/img/readme/servicios-agenda.png" alt="Agenda semanal de citas por profesional"> | <img src="docs/img/readme/inicio.png" alt="Página de inicio pública de Manager Stock"> |
+| **Servicios:** agenda de citas por profesional. | **Página de inicio** con planes y descargas. |
+
+<p align="center">
+  <img src="docs/img/readme/movil-panel.png" alt="Panel de control en un celular, con la barra de navegación inferior" width="260"><br>
+  <em>En el celular, la misma web con navegación inferior.</em>
+</p>
+
+Las capturas son de la versión 1.1.0 del [repositorio oficial](https://github.com/JUNI00R89/Manager_Stock-),
+que nació de este prototipo, con negocios y ventas ficticios.
+
 ## Funcionalidades principales
 
 - Registro e inicio de sesión reales contra el backend. Las contraseñas se almacenan mediante PBKDF2-HMAC-SHA256 con sal individual; la API emite sesiones tipo Bearer almacenando el hash del token.
